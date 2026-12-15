@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><!-- rascunho: tirar quando lançar -->
 <title>Vale Lance · Licitações que valem o seu lance</title>
-<meta name="description" content="Alertas diários de licitações para pequenas empresas de limpeza, saúde e alimentação. Exclusivas ME/EPP, perto de você, com o edital resumido em uma página.">
+<meta name="description" content="Alertas diários de licitações para pequenas empresas de limpeza, saúde, alimentação, segurança eletrônica, consultoria e madeira/MDF. Exclusivas ME/EPP, perto de você, com o edital resumido em uma página.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEzIC02NiA2MDAgNjAwIj4KICA8cG9seWdvbiBwb2ludHM9IjMwLDEyNSAxOTAsMTI1IDM1MCwzOTAgMzIwLDQ0MCAyMTUsNDQwIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjMDA0MkQ1IiBzdHJva2U9IiMwMDQyRDUiLz4KICA8cG9seWdvbiBwb2ludHM9IjQ2MCwyOCA1OTUsMjggMzcyLDM1NSAzMTAsMjUwIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjRkY2NzBGIiBzdHJva2U9IiNGRjY3MEYiLz4KPC9zdmc+Cg==">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -224,7 +224,7 @@
   <div class="wrap hero">
     <div>
       <h1>Licitação boa existe. O difícil é <span class="risco">achar a sua</span>.</h1>
-      <p class="lead">Toda manhã, no seu WhatsApp, as licitações de <strong>limpeza, saúde e alimentação</strong> abertas perto de você,
+      <p class="lead">Toda manhã, no seu WhatsApp, as licitações de <strong>limpeza, saúde, alimentação, segurança eletrônica, consultoria e madeira/MDF</strong> abertas perto de você,
         com destaque para as <strong>exclusivas para ME/EPP</strong>. E o edital resumido em uma página, pra você decidir em minutos.</p>
       <div class="acoes">
         <a class="btn" href="#teste">Ver licitações perto de mim</a>
@@ -265,7 +265,7 @@
       <h2>Veja o que está aberto perto de você hoje.</h2>
       <form class="teste-form" onsubmit="buscar(event)">
         <label>Atividade
-          <select id="t-setor"><option value="limpeza">Limpeza e higiene</option><option value="saude">Saúde</option><option value="alimentacao">Alimentação</option></select>
+          <select id="t-setor"><option value="limpeza">Limpeza e higiene</option><option value="saude">Saúde</option><option value="alimentacao">Alimentação</option><option value="eletronica">Segurança eletrônica e redes</option><option value="consultoria">Consultoria e assessoria</option><option value="madeira">Madeira e MDF</option></select>
         </label>
         <label>Localização
           <input id="t-cidade" list="t-cidades" placeholder="Ex.: Curitiba - PR" autocomplete="off" required>
@@ -345,7 +345,7 @@
         <a class="btn" href="https://wa.me/5541992379327?text=Quero%20testar%20o%20Vale%20Lance">Chamar no WhatsApp</a>
       </div>
       <ul>
-        <li>Limpeza, saúde ou alimentação</li>
+        <li>Limpeza, saúde, alimentação, segurança eletrônica, consultoria ou madeira/MDF</li>
         <li>ME ou EPP que já vende ou quer vender para órgão público</li>
         <li>Cinco minutos por semana pra dizer o que achou</li>
       </ul>
@@ -381,7 +381,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const ZAP = "5541992379327";
-const SETOR_TXT = {limpeza: "limpeza", saude: "saúde", alimentacao: "alimentação"};
+const SETOR_TXT = {limpeza: "limpeza", saude: "saúde", alimentacao: "alimentação",
+  eletronica: "segurança eletrônica e redes", consultoria: "consultoria e assessoria", madeira: "madeira e MDF"};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const brl = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL", notation: v >= 1e6 ? "compact" : "standard", maximumFractionDigits: v >= 1e6 ? 1 : 0});
 // distância em linha reta (haversine)

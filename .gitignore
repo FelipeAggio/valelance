@@ -1,0 +1,16 @@
+# Dado de cliente e de prospect nunca vai pro GitHub, nem por descuido.
+prospects.csv
+clientes.csv
+lembretes.csv
+disputadas.csv
+acompanhamento.csv
+
+# Derivados (o robô regera) e lixo
+vale-lance.html
+output/editais/
+output/resumo-*.html
+licitacoes_*.csv
+itens.json
+vistos.txt
+*.log
+__pycache__/

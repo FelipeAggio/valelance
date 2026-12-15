@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vale Lance · Painel de licitações</title>
+<link rel="icon" href="marca/simbolo.svg">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f3f3f1; --surface-1: #fcfcfb; --border: #e2e1dc;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+    --series-1: #2a78d6; --accent-new: #eb6834;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #111110; --surface-1: #1a1a19; --border: #2e2e2c;
+      --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+      --series-1: #3987e5; --accent-new: #d95926;
+    }
+  }
+  body { margin: 0; font: 14px system-ui, sans-serif; background: var(--surface-0); }
+  .viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 20px 28px; box-sizing: border-box; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0 0 16px; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  select, input[type=search], #f-base { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); font: inherit; }
+  input[type=search] { min-width: 240px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile .rotulo { color: var(--text-secondary); font-size: 12px; }
+  .tile .valor { font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .grafico { margin-bottom: 16px; }
+  .grafico h2, .tabela h2 { font-size: 14px; margin: 0 0 10px; }
+  .barra { display: grid; grid-template-columns: minmax(70px, 160px) 1fr 50px; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .barra:hover { background: var(--surface-0); }
+  .barra .nome { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barra .trilho { height: 14px; }
+  .barra .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .barra .num { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12px; position: sticky; top: 0; background: var(--surface-1); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .novo { color: var(--accent-new); font-weight: 600; font-size: 11px; }
+  a { color: var(--series-1); }
+  .tabela { overflow-x: auto; }
+  td.obj { min-width: 260px; cursor: pointer; }
+  td.obj div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  td.obj.aberto div { -webkit-line-clamp: unset; }
+  @media (max-width: 600px) {
+    .viz-root { padding: 12px; } input[type=search] { min-width: 0; flex: 1; }
+    /* celular: cada licitação vira um cartão em vez de linha de tabela */
+    thead { display: none; }
+    tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    td { display: inline; border: 0; padding: 0 6px 0 0; }
+    td.org, td.obj { display: block; min-width: 0; padding: 4px 0; }
+    td.org { color: var(--text-secondary); font-size: 12px; }
+    td.enc::before { content: "· disputa "; color: var(--text-muted); }
+  }
+  .muted { color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+  .selo { display: inline-block; font-size: 11px; font-weight: 600; color: var(--series-1); border: 1px solid var(--series-1); border-radius: 4px; padding: 0 4px; margin: 0 4px 2px 0; white-space: nowrap; }
+  .km { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+  #f-base { min-width: 230px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1><img src="marca/simbolo.svg" alt="" height="30" style="vertical-align:-8px"> Vale Lance</h1>
+  <p class="sub"><b>Vale o lance? A gente diz.</b> <span id="sub"></span></p>
+
+  <div class="filtros">
+    <select id="f-setor"><option value="">Todos os setores</option></select>
+    <select id="f-uf"><option value="">Todos os estados</option></select>
+    <select id="f-mun"><option value="">Todas as cidades</option></select>
+    <input type="search" id="f-busca" placeholder="Buscar no objeto ou órgão…">
+    <label><input type="checkbox" id="f-novas"> só novas</label>
+  </div>
+  <div class="filtros">
+    <input id="f-base" list="l-cidades" placeholder="Sua cidade (ex.: Campinas - SP)" autocomplete="off">
+    <datalist id="l-cidades"></datalist>
+    <select id="f-raio"><option value="">Qualquer distância</option><option value="50">até 50 km</option><option value="100">até 100 km</option><option value="150">até 150 km</option><option value="300">até 300 km</option><option value="500">até 500 km</option></select>
+    <label><input type="checkbox" id="f-me"> só com reserva ME/EPP</label>
+    <select id="f-portal"><option value="">Todos os portais</option></select>
+  </div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="rotulo">Licitações abertas</div><div class="valor" id="t-total"></div></div>
+    <div class="card tile"><div class="rotulo">Novas desde a última rodada</div><div class="valor" id="t-novas"></div></div>
+    <div class="card tile"><div class="rotulo">Com reserva ME/EPP</div><div class="valor" id="t-me"></div></div>
+    <div class="card tile"><div class="rotulo">Valor estimado somado</div><div class="valor" id="t-valor"></div></div>
+  </div>
+
+  <div class="card grafico">
+    <h2 id="g-titulo"></h2>
+    <div id="g-barras"></div>
+    <div class="muted">Clique numa barra para filtrar.</div>
+  </div>
+
+  <div class="card tabela">
+    <h2>Licitações (ordenadas pelo encerramento)</h2>
+    <table>
+      <thead><tr><th></th><th>Setor</th><th>UF</th><th>Cidade</th><th>Órgão</th><th>Objeto</th><th>Valor estimado</th><th>Disputa</th><th></th></tr></thead>
+      <tbody id="linhas"></tbody>
+    </table>
+    <div class="muted" id="rodape"></div>
+  </div>
+</div>
+
+<script src="dados.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const valor = l => parseFloat(String(l.valor_estimado).replace(",", ".")) || 0;
+const brl = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL", notation: v >= 1e6 ? "compact" : "standard", maximumFractionDigits: v >= 1e6 ? 1 : 0});
+const NOMES = {saude: "Saúde", limpeza: "Limpeza", alimentacao: "Alimentação",
+               eletronica: "Eletrônica", consultoria: "Consultoria"};
+const nome = s => NOMES[s] || s;
+const dataBR = s => s.replace(/(\d{4})-(\d\d)-(\d\d)/, "$3/$2/$1");
+// some o que já encerrou (o arquivo pode ser aberto dias depois da rodada)
+const AGORA = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
+// distância em linha reta (haversine); ponytail: rota de verdade precisaria de API de mapas
+const km = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 +
+  Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const temMe = l => l.me_epp === "exclusiva" || l.me_epp === "parcial";
+const LIMITE = 500; // ponytail: tabela corta em 500 linhas; paginar se fizer falta
+
+function opcoes(sel, valores) {
+  const atual = sel.value;
+  sel.length = 1;
+  [...new Set(valores)].sort().forEach(v => sel.add(new Option(nome(v), v)));
+  sel.value = valores.includes(atual) ? atual : "";
+}
+
+function filtrar() {
+  const setor = $("f-setor").value, uf = $("f-uf").value, mun = $("f-mun").value;
+  const busca = $("f-busca").value.toLowerCase(), novas = $("f-novas").checked;
+  const base = MUN[$("f-base").value], raio = +$("f-raio").value, me = $("f-me").checked, portal = $("f-portal").value;
+  DADOS.forEach(l => l.km = base && l.geo[0] != null ? km(base, l.geo) : null);
+  return DADOS.filter(l => l.encerramento >= AGORA &&
+    (!raio || !base || (l.km != null && l.km <= raio)) && (!me || temMe(l)) && (!portal || l.portal === portal) &&
+    (!setor || l.setor.split(",").includes(setor)) && (!uf || l.uf === uf) && (!mun || l.municipio === mun) &&
+    (!novas || l.novo) && (!busca || (l.objeto + " " + l.orgao).toLowerCase().includes(busca)));
+}
+
+function render() {
+  opcoes($("f-mun"), DADOS.filter(l => !$("f-uf").value || l.uf === $("f-uf").value).map(l => l.municipio));
+  const ls = filtrar();
+  $("t-total").textContent = ls.length.toLocaleString("pt-BR");
+  $("t-novas").textContent = ls.filter(l => l.novo).length.toLocaleString("pt-BR");
+  $("t-me").textContent = ls.filter(temMe).length.toLocaleString("pt-BR");
+  $("t-valor").textContent = brl(ls.reduce((s, l) => s + valor(l), 0));
+
+  // Gráfico: por estado; com estado escolhido, por cidade
+  const porUf = !$("f-uf").value, chave = porUf ? "uf" : "municipio";
+  const cont = {};
+  ls.forEach(l => cont[l[chave]] = (cont[l[chave]] || 0) + 1);
+  const top = Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const max = top.length ? top[0][1] : 1;
+  $("g-titulo").textContent = porUf ? "Licitações por estado (top 12)" : `Licitações por cidade em ${$("f-uf").value} (top 12)`;
+  $("g-barras").innerHTML = top.map(([k, n]) =>
+    `<div class="barra" data-k="${esc(k)}" title="${esc(k)}: ${n} licitações">
+       <span class="nome">${esc(k)}</span><div class="trilho"><div class="fill" style="width:${100 * n / max}%"></div></div><span class="num">${n}</span></div>`).join("")
+    || `<div class="muted">Nada encontrado com esses filtros.</div>`;
+  document.querySelectorAll(".barra").forEach(b => b.onclick = () => {
+    $(porUf ? "f-uf" : "f-mun").value = b.dataset.k;
+    render();
+  });
+
+  $("linhas").innerHTML = ls.slice(0, LIMITE).map(l => `<tr>
+    <td>${l.novo ? '<span class="novo">NOVA</span> ' : ""}${l.me_epp === "exclusiva" ? '<span class="selo">ME/EPP</span>' : l.me_epp === "parcial" ? '<span class="selo">ME/EPP parcial</span>' : ""}</td><td>${l.setor.split(",").map(nome).join(", ")}</td><td>${esc(l.uf)}</td>
+    <td>${esc(l.municipio)}${l.km != null ? ` <span class="km">· ${Math.round(l.km)} km</span>` : ""}</td><td class="org">${esc(l.orgao)}</td><td class="obj" title="Toque para ver tudo"><div>${esc(l.objeto)}</div></td>
+    <td class="num">${valor(l) ? brl(valor(l)) : "sigiloso"}</td><td class="num enc">${esc(dataBR(l.encerramento))}${l.portal ? `<br><span class="km">${esc(l.portal)}</span>` : ""}</td>
+    <td><a href="${esc(l.link)}" target="_blank" rel="noopener">edital</a>${l.link_portal ? `<br><a href="${esc(l.link_portal)}" target="_blank" rel="noopener">sala</a>` : ""}</td></tr>`).join("");
+  $("rodape").textContent = ls.length > LIMITE ? `Mostrando ${LIMITE} de ${ls.length}. Use os filtros para refinar.` : "";
+}
+
+if (typeof DADOS === "undefined") {
+  document.querySelector(".viz-root").innerHTML = "<h1>Este é o modelo do painel</h1><p>Abra o <code>vale-lance.html</code> (gerado pelo <code>python robo.py</code>).</p>";
+} else {
+  $("sub").textContent = `Fonte: PNCP · gerado em ${GERADO_EM}`;
+  opcoes($("f-setor"), DADOS.flatMap(l => l.setor.split(",")));
+  opcoes($("f-uf"), DADOS.map(l => l.uf));
+  opcoes($("f-portal"), DADOS.map(l => l.portal).filter(Boolean));
+  $("l-cidades").innerHTML = Object.keys(MUN).sort().map(k => `<option value="${esc(k)}">`).join("");
+  $("f-base").value = localStorage.vlBase || "";  // lembra a cidade e o raio entre aberturas
+  $("f-raio").value = localStorage.vlRaio || "";
+  $("f-base").oninput = () => { const v = $("f-base").value; if (!v || MUN[v]) { localStorage.vlBase = v; render(); } };
+  $("f-raio").onchange = () => { localStorage.vlRaio = $("f-raio").value; render(); };
+  ["f-setor", "f-uf", "f-mun", "f-novas", "f-me", "f-portal"].forEach(id => $(id).onchange = render);
+  $("f-busca").oninput = render;
+  $("linhas").onclick = e => e.target.closest("td.obj")?.classList.toggle("aberto");
+  render();
+}
+</script>
+</body>
+</html>
