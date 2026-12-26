@@ -13,9 +13,16 @@ Clientes em clientes.csv (você mantém, separador ";"), uma linha por cliente:
     Lopes Limpeza;5549999999999;limpeza;Pinhalzinho - SC;150
 
 Saída: lembretes.csv (cliente, mensagem, link wa.me) e as mensagens na tela.
+
+A base vem do site publicado pelo robô na nuvem; sem internet, cai no último CSV local.
+O alerta só manda o que ainda não foi mandado pra aquele cliente (enviados.csv) — as linhas
+são marcadas ao gerar a mensagem, então, se você não mandar, apague a linha correspondente.
 """
 import csv
+import json
+import re
 import sys
+import urllib.request
 from datetime import datetime, timedelta
 from urllib.parse import quote
 
@@ -23,7 +30,35 @@ import prospeccao
 import robo
 
 CLIENTES = robo.PASTA / "clientes.csv"
+ENVIADOS = robo.PASTA / "enviados.csv"  # cliente;link — a base da nuvem não traz a marca "novo"
+SITE = "https://felipeaggio.github.io/valelance/dados.js"
+CAMPOS = ["setor", "uf", "municipio", "orgao", "objeto", "valor_estimado", "encerramento",
+          "link", "me_epp", "lat", "lon", "portal", "link_portal"]  # ordem do dados.js
 MAX = 8  # no máximo 8 licitações por mensagem; o resto vira "e mais N"
+
+
+def base_publicada(url=SITE):
+    """Base que o robô publicou na nuvem — evita refazer na máquina a coleta de quase uma hora."""
+    txt = urllib.request.urlopen(url, timeout=60).read().decode("utf-8")
+    gerado = re.search(r'GERADO_EM = "([^"]+)"', txt).group(1)
+    linhas = json.loads(re.search(r"^const DADOS = (.+);$", txt, re.M).group(1))
+    return f"dados.js publicado em {gerado}", [dict(zip(CAMPOS, l)) for l in linhas]
+
+
+def enviados():
+    if not ENVIADOS.exists():
+        return set()
+    return {(l["cliente"], l["link"]) for l in csv.DictReader(open(ENVIADOS, encoding="utf-8-sig"), delimiter=";")}
+
+
+def marcar(novos):
+    """Guarda o que entrou nas mensagens pra não repetir amanhã."""
+    estreia = not ENVIADOS.exists()
+    with open(ENVIADOS, "a", newline="", encoding="utf-8-sig") as o:
+        w = csv.DictWriter(o, fieldnames=["cliente", "link"], delimiter=";")
+        if estreia:
+            w.writeheader()
+        w.writerows({"cliente": c, "link": link} for c, link in novos)
 
 
 def quando(enc):
@@ -40,11 +75,11 @@ def oportunidades(cliente, licitacoes, coords):
     return perto
 
 
-def novas(cliente, licitacoes, coords, agora):
-    """O que apareceu na última rodada (novo) e ainda está aberto, da disputa mais próxima pra mais longe."""
+def novas(cliente, licitacoes, coords, agora, ja=()):
+    """O que ainda está aberto e ainda não foi mandado pra esse cliente, da disputa mais próxima pra mais longe."""
     ini = f"{agora:%Y-%m-%d %H:%M}"
     perto = oportunidades(cliente, licitacoes, coords)
-    return sorted((l for l in perto if l.get("novo") == "NOVO" and l["encerramento"] >= ini),
+    return sorted((l for l in perto if l["encerramento"] >= ini and (cliente["nome"], l["link"]) not in ja),
                   key=lambda l: l["encerramento"])
 
 
@@ -85,18 +120,26 @@ def main(horas):
     if not CLIENTES.exists():
         sys.exit(f"Crie {CLIENTES.name} com: nome;whatsapp;setor;cidade;raio")
     ultimo, licitacoes, coords, _ = prospeccao.contexto()
+    fonte = ultimo.name
+    try:
+        fonte, licitacoes = base_publicada()
+    except Exception as e:  # sem internet ou site fora: segue com o último CSV local
+        print(f"Base publicada indisponível ({e}); usando {fonte}", file=sys.stderr)
     clientes = list(csv.DictReader(open(CLIENTES, encoding="utf-8-sig"), delimiter=";"))
     agora = datetime.now()
-    saida = []
+    ja = enviados()
+    saida, marcados = [], []
     for c in clientes:
         try:
-            lista = disputas(c, licitacoes, coords, agora, horas) if horas else novas(c, licitacoes, coords, agora)
+            lista = disputas(c, licitacoes, coords, agora, horas) if horas else novas(c, licitacoes, coords, agora, ja)
         except KeyError:
             print(f"Cidade não encontrada para {c['nome']}: use 'Cidade - UF' (ex.: Curitiba - PR)", file=sys.stderr)
             continue
         if not lista:
             continue
         msg = msg_disputa(c, lista) if horas else msg_alerta(c, lista)
+        if not horas:
+            marcados += [(c["nome"], l["link"]) for l in lista]
         saida.append({"cliente": c["nome"], "qtd": len(lista),
                       "whatsapp": f"https://wa.me/{c['whatsapp']}?text={quote(msg)}", "mensagem": msg})
         print(f"\n===== {c['nome']} ({len(lista)}) =====\n{msg}")
@@ -104,8 +147,10 @@ def main(horas):
         w = csv.DictWriter(o, fieldnames=["cliente", "qtd", "whatsapp", "mensagem"], delimiter=";")
         w.writeheader()
         w.writerows(saida)
+    if marcados:
+        marcar(marcados)
     assunto = f"disputas nas próximas {horas:g} h" if horas else "licitações novas"
-    print(f"\n{len(saida)} de {len(clientes)} clientes com {assunto} (dados de {ultimo.name}) -> lembretes.csv",
+    print(f"\n{len(saida)} de {len(clientes)} clientes com {assunto} (dados de {fonte}) -> lembretes.csv",
           file=sys.stderr)
 
 
@@ -128,12 +173,19 @@ def teste():
     assert [l["municipio"] for l in r] == ["Pinhais"], r
     assert "13/10 às 9h · BLL · só ME/EPP" in msg_disputa(cliente, r) and "Edital: S" in msg_disputa(cliente, r)
 
-    # alerta: só os NOVO ainda abertos (o de 20/10 não é novo; o longe e o outro setor ficam de fora)
+    # alerta: só o que está aberto, perto e no setor (o longe e o outro setor ficam de fora)
     a = novas(cliente, licitacoes, coords, agora)
-    assert [l["municipio"] for l in a] == ["Pinhais"], a
-    assert "1 licitação(ões) nova(s)" in msg_alerta(cliente, a)
+    assert [l["municipio"] for l in a] == ["Pinhais", "Pinhais"], a
+    assert "2 licitação(ões) nova(s)" in msg_alerta(cliente, a)
     # licitação já encerrada não entra no alerta
     assert novas(cliente, [lic("Pinhais", "PR", "2026-10-10 09:00")], coords, agora) == []
+    # o que já foi mandado pra esse cliente não volta
+    assert novas(cliente, licitacoes, coords, agora, {("Teste", "L")}) == []
+    # a base publicada vira linha com as mesmas chaves que a mensagem usa
+    linha = dict(zip(CAMPOS, ["madeira", "PR", "Curitiba", "ORG", "Caixas de MDF", "1000,00",
+                              "2026-12-30 09:00", "https://pncp.gov.br/app/editais/1/2026/1", "exclusiva",
+                              -25.43, -49.27, "BLL", "S"]))
+    assert item(1, {**linha, "km": 10}).startswith("\n1) 30/12 às 9h · BLL · só ME/EPP")
     print("ok")
 
 
