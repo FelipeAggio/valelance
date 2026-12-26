@@ -14,3 +14,4 @@ itens.json
 vistos.txt
 *.log
 __pycache__/
+publico/

@@ -27,10 +27,23 @@ from pathlib import Path
 API = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
 DIAS = 30  # propostas que encerram até daqui a N dias
 MODALIDADES = {6: "Pregão eletrônico", 8: "Dispensa", 4: "Concorrência eletrônica"}
+# Mesmo recorte nos títulos e itens; automação e receiver precisam de contexto de ambiente/AV.
+AUDIO_AMBIENTES = (
+    r"\bhome[ -]?(theat(er|re)|cinema)\b|\bmulti[ -]?room\b|\bdom[oó]tica\b"
+    r"|(som|[aá]udio|sonoriza[cç][aã]o) multi[ -]?(ambiente|zona)s?\b"
+    r"|\breceiver\s+(de\s+)?([aá]udio|v[ií]deo|av\b|a/v|hdmi|home[ -]?theat)"
+    r"|(equipamentos?|sistemas?) audiovisua(l|is)\b|integra[cç][aã]o de [aá]udio e v[ií]deo"
+    r"|(distribui[cç][aã]o|matriz|processador) de ([aá]udio|v[ií]deo)"
+    r"|automa[cç][aã]o (residencial|de ambientes|d[aeo] (sistemas? de )?"
+    r"([aá]udio|v[ií]deo|som\b|ilumina[cç][aã]o|cortinas?\b|persianas?\b))"
+    r"|controle integrado de ([aá]udio|v[ií]deo|som\b|ilumina[cç][aã]o|cortinas?\b|persianas?\b)"
+)
 SETORES = {
     "saude": r"medicament|hospitalar|odontol[oó]gic|laborat[oó]ri|cir[uú]rgic|enfermagem|material m[eé]dico",
     "limpeza": r"limpeza|higiene|saneante|descart[aá]ve",
-    "alimentacao": r"aliment|merenda|hortifr|carnes?\b|latic[ií]nio|p[aã]es\b|pnae",
+    # "alimentação" também é elétrica: fonte de alimentação, alimentação 220V. Medido: tira 6 falsos
+    # positivos (fresadora, notebook, ventilador) e não perde nenhum edital de comida
+    "alimentacao": r"(?<!fonte de )(?<!rede de )(?<!tens[aã]o de )aliment(?!a[cç][aã]o[: ]*(el[eé]tric|bivolt|monof|trif|220|110|12 ?v|24 ?v|\d+ ?v\b))|merenda|hortifr|carnes?\b|latic[ií]nio|p[aã]es\b|pnae",
     # peça pequena de madeira/MDF (caixa, moldura, troféu, lembrança). "madeira" solto também casa obra e
     # móvel sob medida: aqui só abre a porta; quem decide é o vocabulário dos itens, bem mais específico
     "madeira": r"\bm\.?d\.?f\.?\b|trof[ée]us?\b|medalh|porta-?retrato|placa[s]? (de |em )?homenage"
@@ -43,9 +56,13 @@ SETORES = {
                   r"|c[aâ]meras? ip\b|(central|sistema|kit|painel) de alarme"
                   r"|alarme (monitorad|perimetral|de inc[eê]ndio|patrimonial)|controle de acesso|catraca|\bcancelas?\b"
                   r"|interfone|porteiro eletr[oô]nic|cabeamento estruturad|rede estruturad|rede l[oó]gica|ponto[s]? de rede"
-                  r"|rede sem fio|wi-? ?fi|wireless|hotspot|radiocomunica|p ?a ?b ?x\b|central telef[oô]nic"
+                  r"|rede sem fio|wi-? ?fi|wireless|hotspot|p ?a ?b ?x\b|central telef[oô]nic"
                   r"|telefonia (voip|ip\b)|infraestrutura de telefonia"
-                  r"|automa[cç][aã]o predial|spda|para-?raios|fotovoltaic|energia solar|som ambiente|sonoriza[cç][aã]o fixa",
+                  r"|automa[cç][aã]o predial|spda|para-?raios|fotovoltaic|energia solar",
+    # Áudio, vídeo e automação de ambientes; CFTV e fotovoltaico seguem em eletrônica.
+    # "som" e "rádio" soltos casam com som automotivo e rádio-relógio: exigir o equipamento
+    "audio": r"som ambiente|sonoriza[cç][aã]o|caixa[s]? ac[uú]stica|amplificador|microfone|mesa de som"
+             r"|equipamento[s]? de (som|[aá]udio)|sistema de som|r[aá]dios? ?comunica|" + AUDIO_AMBIENTES,
     # termos fracos ("auditoria", "laudo", "parecer") aparecem de passagem em qualquer edital: só valem se forem o serviço
     # "assessoria" solto casa com cláusula de seguro e com nome de departamento ("Assessoria de Mandados")
     "consultoria": r"consultoria|servi[cç]os? de assessoria"
@@ -70,7 +87,7 @@ SETORES_ITENS = {
                r"|papel higi[eê]nico|papel toalha|saco (de|para) lixo|vassoura|\brodos?\b|esponja|pano de ch[aã]o|flanela"
                r"|lustra|multiuso|inseticida|desodorizador|limpa ?(vidro|piso|alum)|servi[cç]os? de limpeza"
                r"|limpeza (e conserva|predial|hospitalar)|higieniza",
-    "alimentacao": r"aliment|arroz|feij[aã]o|a[cç][uú]car|caf[eé]\b|leite|carne|frango|peixe|\bovos?\b|farinha|macarr[aã]o"
+    "alimentacao": r"(?<!fonte de )(?<!rede de )(?<!tens[aã]o de )aliment(?!a[cç][aã]o[: ]*(el[eé]tric|bivolt|monof|trif|220|110|12 ?v|24 ?v|\d+ ?v\b))|arroz|feij[aã]o|a[cç][uú]car|caf[eé]\b|leite|carne|frango|peixe|\bovos?\b|farinha|macarr[aã]o"
                    r"|[oó]leo (de soja|vegetal)|biscoito|bolacha|\bp[aã]es?\b|fruta|banana|tomate|batata|cebola|hortali"
                    r"|verdura|legume|iogurte|queijo|margarina|suco|achocolatado|sal (refinado|iodado)|fub[aá]|aveia"
                    r"|refei[cç]|marmit|[aá]gua mineral|polpa",
@@ -86,8 +103,10 @@ SETORES_ITENS = {
                   r"|sensor de (presen[cç]a|movimento|abertura)"
                   r"|controle de acesso|catraca|\bcancelas?\b|interfone|cabo (utp|coaxial|[oó]ptico|de rede)"
                   r"|\brack\b|patch (panel|cord)|\bswitch\b|roteador|access ?point|no-?break|nobreak|fonte de alimenta"
-                  r"|eletroduto|conduletes?|canaleta|p[aá]ra-?raios|spda|m[oó]dulo fotovoltaic|painel solar|inversor"
-                  r"|r[aá]dio (comunicador|ht|digital)|amplificador|caixa ac[uú]stica|microfone",
+                  r"|eletroduto|conduletes?|canaleta|p[aá]ra-?raios|spda|m[oó]dulo fotovoltaic|painel solar|inversor",
+    # "mixer" sozinho é batedeira de cozinha; "caixa de som" e "mesa de som" são inequívocos
+    "audio": r"caixa (ac[uú]stica|de som)|amplificador|microfone|mesa de som|mixer de [aá]udio|som ambiente"
+             r"|sonoriza|r[aá]dio (comunicador|ht\b|digital)|cabo (de )?[aá]udio|pedestal de microfone|" + AUDIO_AMBIENTES,
     "consultoria": r"consultoria|assessoria|assessoramento|auditoria|hora t[eé]cnica|servi[cç]o t[eé]cnico especializado"
                    r"|elabora[cç][aã]o de (projeto|plano|estudo)",
     # não é setor nosso: serve só pra reconhecer que a licitação é de outra coisa (obra, veículo, combustível)
@@ -121,7 +140,9 @@ def get(url, tentativas=10, timeout=60):
         try:
             with urllib.request.urlopen(url, timeout=timeout) as r:
                 corpo = r.read()
-                return json.loads(corpo) if corpo else {"data": [], "paginasRestantes": 0}
+                if not corpo:
+                    raise RuntimeError(f"Resposta vazia do PNCP: {url}")
+                return json.loads(corpo)
         except urllib.error.HTTPError as e:
             # 429 = pedindo calma; 5xx = tropeço do servidor. Erro nosso (4xx) estoura na hora.
             if e.code != 429 and e.code < 500:
@@ -132,11 +153,15 @@ def get(url, tentativas=10, timeout=60):
     raise RuntimeError(f"PNCP não respondeu: {url}")
 
 
-def contratacoes(modalidade, data_final):
+def contratacoes(modalidade, data_final, estrito=False):
     pagina = 1
     while True:
         d = get(f"{API}?dataFinal={data_final}&codigoModalidadeContratacao={modalidade}"
                 f"&pagina={pagina}&tamanhoPagina=50")  # 50 é o máximo da API
+        if not isinstance(d, dict) or not isinstance(d.get("data"), list) or not isinstance(d.get("paginasRestantes"), int):
+            raise RuntimeError(f"Paginação inesperada na modalidade {modalidade}, página {pagina}")
+        if estrito and pagina == 1 and not d["data"]:
+            raise RuntimeError(f"Modalidade {modalidade} vazia; publicação cancelada")
         yield from d["data"]
         print(f"\r  página {pagina}/{d.get('totalPaginas', pagina)}", end="", file=sys.stderr, flush=True)
         if d["paginasRestantes"] == 0:
@@ -167,7 +192,8 @@ def analisar(link):
     while True:
         lote = get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens"
                    f"?pagina={pagina}&tamanhoPagina=500", tentativas=2, timeout=30)  # item que falha volta na próxima rodada
-        lote = lote if isinstance(lote, list) else []
+        if not isinstance(lote, list):
+            raise RuntimeError(f"Itens em formato inesperado: {link}")
         itens += lote
         time.sleep(1)  # com 4 em paralelo: no máximo ~4 consultas/s
         if len(lote) < 500:
@@ -175,7 +201,7 @@ def analisar(link):
         pagina += 1
 
 
-def analisar_itens(linhas, alvo):
+def analisar_itens(linhas, alvo, estrito=False):
     """Lê os itens de cada licitação (1 consulta por licitação, só das que ainda não estão no cache):
     marca ME/EPP e reclassifica o setor pelos itens. Devolve só as linhas que continuam num setor do alvo."""
     # o veredito guardado depende do vocabulário: mexeu nele, o cache se invalida sozinho
@@ -187,6 +213,7 @@ def analisar_itens(linhas, alvo):
     faltam = [l["link"] for l in linhas if not isinstance(cache.get(l["link"]), dict)]  # str = cache antigo, refaz
     # ponytail: 4 em paralelo porque o gargalo é o PNCP montar listas grandes de itens; subir se não der 429
     seguidas = 0  # falhas em sequência: se a API de itens cair, desiste e fecha a rodada só com o título
+    falhas = 0
     with ThreadPoolExecutor(4) as ex:
         futuros = {ex.submit(analisar, link): link for link in faltam}
         for n, f in enumerate(as_completed(futuros), 1):
@@ -194,6 +221,7 @@ def analisar_itens(linhas, alvo):
                 cache[futuros[f]] = f.result()
                 seguidas = 0
             except Exception as e:  # uma licitação com erro não derruba a rodada; tenta de novo na próxima
+                falhas += 1
                 seguidas += 1
                 print(f"\n  itens falharam ({e}): {futuros[f]}", file=sys.stderr)
                 if seguidas >= 12:
@@ -204,6 +232,8 @@ def analisar_itens(linhas, alvo):
             if n % 50 == 0:
                 ITENS.write_text(json.dumps(cache))
     ITENS.write_text(json.dumps({**cache, "_versao": versao}))
+    if estrito and falhas:
+        raise RuntimeError(f"{falhas} consultas de itens falharam; publicação cancelada")
     ficam = []
     for l in linhas:
         info = cache.get(l["link"])
@@ -222,13 +252,13 @@ def analisar_itens(linhas, alvo):
     return ficam
 
 
-def main(alvo):
+def main(alvo, estrito=False):
     vistos = set(VISTOS.read_text().split()) if VISTOS.exists() else set()
     data_final = (date.today() + timedelta(days=DIAS)).strftime("%Y%m%d")
     linhas, todos = [], set()
     for cod, nome in MODALIDADES.items():
         print(f"Baixando {nome}...", file=sys.stderr)
-        for c in contratacoes(cod, data_final):
+        for c in contratacoes(cod, data_final, estrito=estrito):
             setores = [s for s in setores_do(c["objetoCompra"]) if s in alvo]
             if not setores:
                 continue
@@ -259,9 +289,12 @@ def main(alvo):
             w.writeheader()
             w.writerows(linhas)
 
-    salvar()  # já grava a lista: se os itens travarem, os 30 min de download não se perdem
+    if not estrito:
+        salvar()  # guarda a lista para investigação em uma execução manual
     print("Conferindo itens (ME/EPP e setor)...", file=sys.stderr)
-    linhas = analisar_itens(linhas, alvo)
+    linhas = analisar_itens(linhas, alvo, estrito=estrito)
+    if estrito and not linhas:
+        raise RuntimeError("Coleta sem resultados; publicação cancelada")
     salvar()
     gerar_painel(linhas)
     VISTOS.write_text("\n".join(todos | vistos))
@@ -361,6 +394,39 @@ def teste():
     # peça pequena não pode virar obra, nem obra virar peça: a madeira bruta continua em _outros
     assert setores_por_itens(it("MADEIRA SERRADA PARA FORMA", "CIMENTO CP II", "AREIA MEDIA")) == [OUTROS]
     assert setores_por_itens(it("LEMBRANCA PERSONALIZADA, CANECA DE PORCELANA")) == []
+    # áudio: equipamento de som é mercado próprio, não segurança eletrônica
+    assert setores_do("Aquisição de equipamentos de som ambiente para as escolas municipais") == ["audio"]
+    assert setores_do("Registro de preços para aquisição de caixas acústicas e microfones") == ["audio"]
+    assert setores_do("Aquisição de rádios comunicadores para a guarda municipal") == ["audio"]
+    assert setores_do("Contratação de serviço de sonorização dos eventos do município") == ["audio"]
+    assert setores_do("Implantação de videomonitoramento urbano com câmeras IP") == ["eletronica"]
+    assert setores_por_itens(it("MESA DE SOM ANALOGICA 12 CANAIS COM INTERFACE DE AUDIO USB")) == ["audio"]
+    assert setores_por_itens(it("CAIXA ACUSTICA ATIVA 300W", "MICROFONE SEM FIO DE MAO")) == ["audio"]
+    # O novo recorte vale tanto para o título quanto para a descrição padronizada do item.
+    for texto in (
+        "Sistema de home theater 5.1", "HOME-THEATRE PARA AUDITORIO", "Sistema home cinema",
+        "Sonorização ambiente", "Som multiroom", "SISTEMA MULTI-ROOM", "Audio multizona",
+        "RECEIVER AV 7.2 HDMI", "Receiver de áudio e vídeo", "Matriz de vídeo HDMI",
+        "Distribuição de áudio e vídeo", "Equipamentos audiovisuais para auditório", "Sistema audiovisual",
+        "Sistema de domótica", "Automação residencial", "Automação de ambientes",
+        "Automação de iluminação", "AUTOMACAO DE CORTINAS", "Automação de persianas",
+        "Automação de sistema de áudio", "Controle integrado de som e iluminação",
+    ):
+        assert setores_do(texto) == ["audio"], texto
+        assert setores_por_itens(it(texto)) == ["audio"], texto
+    for texto in (
+        "Automação industrial com CLP", "Automação de fábrica", "Automação de bombas de água",
+        "Automação de processos administrativos", "Receiver GNSS para topografia",
+        "Receiver de radiofrequência industrial", "Cortina de tecido", "Persiana manual",
+        "Iluminação pública LED", "Sistema de videomonitoramento CFTV", "Forno industrial multizona",
+    ):
+        assert "audio" not in setores_do(texto), texto
+        assert "audio" not in setores_por_itens(it(texto)), texto
+    # "mixer" de cozinha e som automotivo não são o mercado
+    assert setores_do("Aquisição de mixer e liquidificador para a merenda escolar") == ["alimentacao"]
+    # "fonte de alimentação" não é comida: o CFTV estava entrando como alimentação
+    assert setores_por_itens(it("FONTE DE ALIMENTACAO 12V 5A PARA CFTV")) == ["eletronica"]
+    assert setores_do("Aquisição de equipamentos de TIC com fonte de alimentação bivolt") == []
     print("ok")
 
 
@@ -368,7 +434,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--teste"]:
         teste()
-    elif set(args) - set(SETORES):
+    elif set(args) - set(SETORES) - {"--estrito"}:
         sys.exit(f"Setor desconhecido. Opções: {', '.join(SETORES)}")
     else:
-        main(args or list(SETORES))
+        main([a for a in args if a != "--estrito"] or list(SETORES), estrito="--estrito" in args)

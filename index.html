@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><!-- rascunho: tirar quando lançar -->
 <title>Vale Lance · Licitações que valem o seu lance</title>
-<meta name="description" content="Alertas diários de licitações para pequenas empresas de limpeza, saúde, alimentação, segurança eletrônica, consultoria e madeira/MDF. Exclusivas ME/EPP, perto de você, com o edital resumido em uma página.">
+<meta name="description" content="Alertas diários de licitações para pequenas empresas de limpeza, saúde, alimentação, áudio, vídeo e automação, segurança eletrônica, consultoria e madeira/MDF. Exclusivas ME/EPP, perto de você, com o edital resumido em uma página.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEzIC02NiA2MDAgNjAwIj4KICA8cG9seWdvbiBwb2ludHM9IjMwLDEyNSAxOTAsMTI1IDM1MCwzOTAgMzIwLDQ0MCAyMTUsNDQwIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjMDA0MkQ1IiBzdHJva2U9IiMwMDQyRDUiLz4KICA8cG9seWdvbiBwb2ludHM9IjQ2MCwyOCA1OTUsMjggMzcyLDM1NSAzMTAsMjUwIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjRkY2NzBGIiBzdHJva2U9IiNGRjY3MEYiLz4KPC9zdmc+Cg==">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -224,7 +224,7 @@
   <div class="wrap hero">
     <div>
       <h1>Licitação boa existe. O difícil é <span class="risco">achar a sua</span>.</h1>
-      <p class="lead">Toda manhã, no seu WhatsApp, as licitações de <strong>limpeza, saúde, alimentação, segurança eletrônica, consultoria e madeira/MDF</strong> abertas perto de você,
+      <p class="lead">Toda manhã, no seu WhatsApp, as licitações de <strong>limpeza, saúde, alimentação, áudio, vídeo e automação, segurança eletrônica, consultoria e madeira/MDF</strong> abertas perto de você,
         com destaque para as <strong>exclusivas para ME/EPP</strong>. E o edital resumido em uma página, pra você decidir em minutos.</p>
       <div class="acoes">
         <a class="btn" href="#teste">Ver licitações perto de mim</a>
@@ -252,12 +252,12 @@
 
   <div class="numeros">
     <div class="wrap">
-      <div class="n"><strong>4.478</strong><span>licitações abertas num só dia, só nesses 3 setores</span></div>
-      <div class="n"><strong>1.696</strong><span>com reserva para ME/EPP: você disputa só com empresa do seu tamanho</span></div>
-      <div class="n"><strong>R$ 17,9 bi</strong><span>em valor estimado esperando proposta</span></div>
+      <div class="n"><strong id="n-abertas">—</strong><span>licitações com prazo aberto na base consultada</span></div>
+      <div class="n"><strong id="n-me">—</strong><span>com reserva para ME/EPP: você disputa só com empresa do seu tamanho</span></div>
+      <div class="n"><strong id="n-valor">—</strong><span>em valor estimado na base consultada</span></div>
     </div>
   </div>
-  <div class="wrap"><p class="fonte">Fonte: Portal Nacional de Contratações Públicas (PNCP), levantamento de 09/10/2026.</p></div>
+  <div class="wrap"><p class="fonte" id="n-fonte">Fonte: Portal Nacional de Contratações Públicas (PNCP). Confira a situação no edital antes de participar.</p></div>
 
   <section id="teste">
     <div class="wrap">
@@ -265,7 +265,7 @@
       <h2>Veja o que está aberto perto de você hoje.</h2>
       <form class="teste-form" onsubmit="buscar(event)">
         <label>Atividade
-          <select id="t-setor"><option value="limpeza">Limpeza e higiene</option><option value="saude">Saúde</option><option value="alimentacao">Alimentação</option><option value="eletronica">Segurança eletrônica e redes</option><option value="consultoria">Consultoria e assessoria</option><option value="madeira">Madeira e MDF</option></select>
+          <select id="t-setor"><option value="limpeza">Limpeza e higiene</option><option value="saude">Saúde</option><option value="alimentacao">Alimentação</option><option value="audio">Áudio, vídeo e automação</option><option value="eletronica">Segurança eletrônica e redes</option><option value="consultoria">Consultoria e assessoria</option><option value="madeira">Madeira e MDF</option></select>
         </label>
         <label>Localização
           <input id="t-cidade" list="t-cidades" placeholder="Ex.: Curitiba - PR" autocomplete="off" required>
@@ -298,22 +298,22 @@
   <section class="edital" id="edital">
     <div class="wrap">
       <div>
-        <div class="rotulo">Edital em 1 página</div>
-        <h2>Cem páginas de edital. Uma página de resposta.</h2>
-        <p>Antes de gastar uma tarde juntando documento, você sabe se a licitação vale o lance: o que pedem, o que pode te
-          eliminar e por quanto coisas parecidas foram compradas.</p>
+        <div class="rotulo">Resumo e participação</div>
+        <h2>Entenda o que pedem e como participar.</h2>
+        <p>O que comprar, quais documentos separar, onde enviar a proposta e o que fazer na disputa.
+          Cada orientação do exemplo real aponta para a página e a cláusula do edital.</p>
       </div>
       <article class="folha" aria-label="Exemplo de resumo de edital">
-        <div class="cab">EXEMPLO ILUSTRATIVO · PREGÃO ELETRÔNICO · EXCLUSIVO ME/EPP</div>
-        <span class="carimbo">Vale o lance</span>
-        <h3>Materiais de limpeza para as escolas municipais</h3>
+        <div class="cab">EXEMPLO HISTÓRICO · PREGÃO 60/2026 · SIQUEIRA CAMPOS/PR</div>
+        <h3>Equipamentos de sonorização e microfonia</h3>
         <dl>
-          <dt>Prazo</dt><dd>Propostas até sexta, 9h. Entrega em 15 dias após o pedido.</dd>
-          <dt>Valor</dt><dd>R$ 312.400 estimado, 38 itens. Dá pra cotar só os que você tem.</dd>
-          <dt>Documentos</dt><dd class="ok">CND federal, FGTS, trabalhista, contrato social e balanço. O básico.</dd>
-          <dt>Atenção</dt><dd class="atencao">Pede amostra de 4 itens em até 3 dias úteis após a disputa.</dd>
-          <dt>Preço</dt><dd>Papel toalha saiu a R$ 9,80 o fardo em compras parecidas da região.</dd>
+          <dt>Proposta</dt><dd>Prazo encerrado em 21/12/2026 às 8h. Disputa marcada para 9h, na BLL. Horário de Brasília.</dd>
+          <dt>Itens</dt><dd>Oito itens, até R$ 205.181,04 no total. Você pode escolher quais disputar.</dd>
+          <dt>Participação</dt><dd>Item 2 de ampla concorrência; demais exclusivos para ME/EPP.</dd>
+          <dt>Atenção</dt><dd class="atencao">Exige atestado de fornecimento compatível. Prepare também os documentos e as declarações do edital.</dd>
         </dl>
+        <a class="btn" href="resumos/resumo-76919083000189-2026-208.html">Ver resumo e como participar</a>
+        <p class="fonte">Conferido em 15/12/2026. Consulte retificações no portal antes de participar.</p>
       </article>
     </div>
   </section>
@@ -345,7 +345,7 @@
         <a class="btn" href="https://wa.me/5541992379327?text=Quero%20testar%20o%20Vale%20Lance">Chamar no WhatsApp</a>
       </div>
       <ul>
-        <li>Limpeza, saúde, alimentação, segurança eletrônica, consultoria ou madeira/MDF</li>
+        <li>Limpeza, saúde, alimentação, áudio, vídeo e automação, segurança eletrônica, consultoria ou madeira/MDF</li>
         <li>ME ou EPP que já vende ou quer vender para órgão público</li>
         <li>Cinco minutos por semana pra dizer o que achou</li>
       </ul>
@@ -382,25 +382,47 @@
 const $ = id => document.getElementById(id);
 const ZAP = "5541992379327";
 const SETOR_TXT = {limpeza: "limpeza", saude: "saúde", alimentacao: "alimentação",
-  eletronica: "segurança eletrônica e redes", consultoria: "consultoria e assessoria", madeira: "madeira e MDF"};
+  audio: "áudio, vídeo e automação", eletronica: "segurança eletrônica e redes",
+  consultoria: "consultoria e assessoria", madeira: "madeira e MDF"};
+// Metadados conferidos no edital; não confundir publicador do PNCP com portal da disputa.
+const RESUMOS = {"https://pncp.gov.br/app/editais/76919083000189/2026/208": {
+  url: "resumos/resumo-76919083000189-2026-208.html", sessao: "2026-12-21 09:00",
+  portal: "BLL", sala: "https://bllcompras.com", me: true}};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const brl = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL", notation: v >= 1e6 ? "compact" : "standard", maximumFractionDigits: v >= 1e6 ? 1 : 0});
 // distância em linha reta (haversine)
 const km = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 +
   Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const AGORA = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
+const [diaBase, mesBase, anoBase] = (typeof GERADO_EM === "string" ? GERADO_EM : "").split("/").map(Number);
+const BASE_FRESCA = Number.isFinite(diaBase) && Number.isFinite(mesBase) && Number.isFinite(anoBase) &&
+  Date.now() - new Date(anoBase, mesBase - 1, diaBase, 12).getTime() < 2 * 864e5;
+if (typeof DADOS !== "undefined") {
+  const abertas = DADOS.filter(d => d[6] >= AGORA);
+  $("n-abertas").textContent = abertas.length.toLocaleString("pt-BR");
+  $("n-me").textContent = abertas.filter(d => ["exclusiva", "parcial"].includes(d[8])).length.toLocaleString("pt-BR");
+  $("n-valor").textContent = brl(abertas.reduce((s, d) => s + (parseFloat(d[5].replace(",", ".")) || 0), 0));
+  $("n-fonte").textContent = `Fonte: PNCP. Base coletada em ${GERADO_EM}; confira a situação no edital antes de participar.`;
+  if (!BASE_FRESCA) $("n-fonte").textContent += " Atualização atrasada: resultados temporariamente indisponíveis.";
+  if (!DADOS.some(d => d[0].split(",").includes("audio"))) {
+    const audio = document.querySelector('#t-setor option[value="audio"]');
+    audio.disabled = true;
+    audio.textContent += " (em atualização)";
+  }
+}
 // evento de agenda (.ics) com aviso na véspera e 1h antes; horário do edital = Brasília
 const icsTxt = s => String(s).replace(/[\\,;]/g, m => "\\" + m);
 function ics(l) {
-  const ini = l.enc.replace(/\D/g, "").slice(0, 12);
+  const evento = l.sessao ? "Disputa" : "Prazo de propostas";
+  const ini = (l.sessao || l.enc).replace(/\D/g, "").slice(0, 12);
   const linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vale Lance//PT-BR", "BEGIN:VEVENT",
     `UID:${ini}-${Math.random().toString(36).slice(2)}@valelance`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     `DTSTART;TZID=America/Sao_Paulo:${ini.slice(0, 8)}T${ini.slice(8)}00`, "DURATION:PT1H",
-    `SUMMARY:${icsTxt("Disputa: " + l.obj.slice(0, 70))}`, `LOCATION:${icsTxt(l.portal || "Portal do edital")}`,
+    `SUMMARY:${icsTxt(evento + ": " + l.obj.slice(0, 70))}`, `LOCATION:${icsTxt(l.portal || "Confira o portal no edital")}`,
     `DESCRIPTION:${icsTxt("Edital: " + l.link + (l.sala ? " | Sala: " + l.sala : ""))}`,
-    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Disputa amanhã", "END:VALARM",
-    "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Disputa em 1 hora", "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${evento} amanhã`, "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", `DESCRIPTION:${evento} em 1 hora`, "END:VALARM",
     "END:VEVENT", "END:VCALENDAR"];
   return "data:text/calendar;charset=utf-8," + encodeURIComponent(linhas.join("\r\n"));
 }
@@ -421,11 +443,13 @@ function buscar(e) {
   e.preventDefault();
   const out = $("t-resultado");
   if (typeof DADOS === "undefined") { out.innerHTML = '<p class="t-aviso">Os dados não carregaram. Tente de novo em instantes.</p>'; return; }
+  if (!BASE_FRESCA) { out.innerHTML = '<p class="t-aviso">A atualização da base está atrasada. Tente novamente mais tarde.</p>'; return; }
   const setor = $("t-setor").value, cidade = $("t-cidade").value.trim(), raio = +$("t-raio").value, base = MUN[cidade];
   if (!base) { out.innerHTML = '<p class="t-aviso">Escolha a cidade na lista que aparece ao digitar (ex.: Curitiba - PR).</p>'; return; }
   const ls = DADOS.map(d => ({setor: d[0], uf: d[1], mun: d[2], obj: d[4], valor: parseFloat(d[5].replace(",", ".")) || 0,
                               enc: d[6], link: d[7], me: d[8] === "exclusiva" || d[8] === "parcial",
-                              km: d[9] != null ? km(base, [d[9], d[10]]) : null, portal: d[11] || "", sala: d[12] || ""}))
+                              km: d[9] != null ? km(base, [d[9], d[10]]) : null,
+                              portal: "", sala: "", ...RESUMOS[d[7]]}))
     .filter(l => l.setor.split(",").includes(setor) && l.enc >= AGORA && l.km != null && l.km <= raio)
     .sort((a, b) => a.enc.localeCompare(b.enc));
   const nMe = ls.filter(l => l.me).length, total = ls.reduce((s, l) => s + l.valor, 0), nome = cidade.split(" - ")[0];
@@ -440,9 +464,10 @@ function buscar(e) {
     (nMe ? `, <strong>${nMe} com reserva para ME/EPP</strong>` : "") + `. Somam ${brl(total)} em valor estimado.</p>
     <ul class="t-lista">${ls.slice(0, 6).map(l => `<li>
       <div class="obj">${l.me ? '<span class="selo">ME/EPP</span>' : ""}${esc(frase(l.obj))}</div>
-      <div class="meta">${esc(l.mun)}/${esc(l.uf)} · ${Math.round(l.km)} km · ${l.valor ? brl(l.valor) : "valor sigiloso"} · disputa ${quando(l.enc)}${l.portal ? ` (${esc(l.portal)})` : ""}</div>
-      <div class="links"><a class="principal" href="${esc(l.link)}" target="_blank" rel="noopener">Ver edital</a>
-        <a class="secundario" href="${ics(l)}" download="disputa-vale-lance.ics">Lembrar da disputa</a></div></li>`).join("")}</ul>
+      <div class="meta">${esc(l.mun)}/${esc(l.uf)} · ${Math.round(l.km)} km · ${l.valor ? brl(l.valor) : "valor sigiloso"} · propostas até ${quando(l.enc)}${l.sessao ? ` · disputa ${quando(l.sessao)} (${esc(l.portal)})` : ""} · horário de Brasília</div>
+      <div class="links"><a class="principal" href="${esc(RESUMOS[l.link]?.url || `https://wa.me/${ZAP}?text=${encodeURIComponent('Quero o resumo e o passo a passo para participar desta licitação: ' + l.link)}`)}" target="_blank" rel="noopener">${RESUMOS[l.link] ? "Ver resumo e como participar" : "Pedir resumo e como participar"}</a>
+        <a class="secundario" href="${esc(l.link)}" target="_blank" rel="noopener">Ver edital original</a>
+        <a class="secundario" href="${ics(l)}" download="lembrete-vale-lance.ics">${l.sessao ? "Lembrar da disputa" : "Lembrar do prazo de propostas"}</a></div></li>`).join("")}</ul>
     ${cta}
     <p class="fonte">Mostrando as ${Math.min(6, ls.length)} que encerram primeiro. Dados públicos do PNCP, atualizados em ${GERADO_EM}.</p>`;
 }
