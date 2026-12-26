@@ -140,6 +140,8 @@ def get(url, tentativas=10, timeout=60):
     for tentativa in range(tentativas):
         try:
             with urllib.request.urlopen(url, timeout=timeout) as r:
+                if r.status == 204:
+                    return {"data": [], "paginasRestantes": 0}
                 corpo = r.read()
                 if not corpo:
                     raise RuntimeError(f"Resposta vazia do PNCP: {url}")
@@ -161,7 +163,7 @@ def contratacoes(modalidade, data_final, estrito=False, uf=None):
                 f"&pagina={pagina}&tamanhoPagina=50" + (f"&uf={uf}" if uf else ""))  # 50 é o máximo da API
         if not isinstance(d, dict) or not isinstance(d.get("data"), list) or not isinstance(d.get("paginasRestantes"), int):
             raise RuntimeError(f"Paginação inesperada na modalidade {modalidade}, página {pagina}")
-        if not d["data"] and d["paginasRestantes"]:
+        if not d["data"] and (pagina > 1 or d["paginasRestantes"]):
             raise RuntimeError(f"Página vazia antes do fim da modalidade {modalidade}, UF {uf}")
         if estrito and not uf and pagina == 1 and not d["data"]:
             raise RuntimeError(f"Modalidade {modalidade} vazia; publicação cancelada")
