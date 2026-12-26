@@ -154,14 +154,16 @@ def get(url, tentativas=10, timeout=60):
     raise RuntimeError(f"PNCP não respondeu: {url}")
 
 
-def contratacoes(modalidade, data_final, estrito=False):
+def contratacoes(modalidade, data_final, estrito=False, uf=None):
     pagina = 1
     while True:
         d = get(f"{API}?dataFinal={data_final}&codigoModalidadeContratacao={modalidade}"
-                f"&pagina={pagina}&tamanhoPagina=50")  # 50 é o máximo da API
+                f"&pagina={pagina}&tamanhoPagina=50" + (f"&uf={uf}" if uf else ""))  # 50 é o máximo da API
         if not isinstance(d, dict) or not isinstance(d.get("data"), list) or not isinstance(d.get("paginasRestantes"), int):
             raise RuntimeError(f"Paginação inesperada na modalidade {modalidade}, página {pagina}")
-        if estrito and pagina == 1 and not d["data"]:
+        if not d["data"] and d["paginasRestantes"]:
+            raise RuntimeError(f"Página vazia antes do fim da modalidade {modalidade}, UF {uf}")
+        if estrito and not uf and pagina == 1 and not d["data"]:
             raise RuntimeError(f"Modalidade {modalidade} vazia; publicação cancelada")
         yield from d["data"]
         print(f"\r  página {pagina}/{d.get('totalPaginas', pagina)}", end="", file=sys.stderr, flush=True)
@@ -256,14 +258,24 @@ def analisar_itens(linhas, alvo, estrito=False):
 def main(alvo, estrito=False):
     vistos = set(VISTOS.read_text().split()) if VISTOS.exists() else set()
     data_final = (date.today() + timedelta(days=DIAS)).strftime("%Y%m%d")
-    linhas, todos = [], set()
-    for cod, nome in MODALIDADES.items():
-        print(f"Baixando {nome}...", file=sys.stderr)
-        for c in contratacoes(cod, data_final, estrito=estrito):
+    linhas, todos, ids_coletados = [], set(), set()
+    ufs = sorted({r["uf"] for r in csv.DictReader(open(PASTA / "municipios.csv", encoding="utf-8"))})
+    if estrito and len(ufs) != 27:
+        raise RuntimeError("Lista de UFs incompleta; publicação cancelada")
+    consultas = ((cod, nome, uf) for cod, nome in MODALIDADES.items()
+                 for uf in (ufs if cod == 8 else [None]))
+    for cod, nome, uf in consultas:
+        print(f"Baixando {nome}" + (f" — {uf}" if uf else "") + "...", file=sys.stderr)
+        for c in contratacoes(cod, data_final, estrito=estrito, uf=uf):
+            id_ = c["numeroControlePNCP"]
+            if estrito and uf and c["unidadeOrgao"]["ufSigla"] != uf:
+                raise RuntimeError(f"PNCP retornou UF divergente para {id_}")
+            if estrito and id_ in ids_coletados:
+                raise RuntimeError(f"PNCP retornou compra duplicada: {id_}")
+            ids_coletados.add(id_)
             setores = [s for s in setores_do(c["objetoCompra"]) if s in alvo]
             if not setores:
                 continue
-            id_ = c["numeroControlePNCP"]
             todos.add(id_)
             org, und = c["orgaoEntidade"], c["unidadeOrgao"]
             linhas.append({
