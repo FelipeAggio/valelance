@@ -13,6 +13,7 @@ Uso:
 import base64
 import csv
 import hashlib
+import http.client
 import json
 import re
 import sys
@@ -147,7 +148,7 @@ def get(url, tentativas=10, timeout=60):
             # 429 = pedindo calma; 5xx = tropeço do servidor. Erro nosso (4xx) estoura na hora.
             if e.code != 429 and e.code < 500:
                 raise
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError, http.client.RemoteDisconnected, http.client.IncompleteRead, ConnectionResetError):
             pass
         time.sleep(min(60, 10 * (tentativa + 1)))  # 429 = PNCP pedindo calma (não manda Retry-After)
     raise RuntimeError(f"PNCP não respondeu: {url}")
