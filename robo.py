@@ -48,7 +48,8 @@ SETORES = {
     # peça pequena de madeira/MDF (caixa, moldura, troféu, lembrança). "madeira" solto também casa obra e
     # móvel sob medida: aqui só abre a porta; quem decide é o vocabulário dos itens, bem mais específico
     "madeira": r"\bm\.?d\.?f\.?\b|trof[ée]us?\b|medalh|porta-?retrato|placa[s]? (de |em )?homenage"
-               r"|artesanat|moldura (de |em )(madeira|mdf)"
+               r"|(material|materiais|artigos?|insumos?|kits?|produtos?)[^,;.]{0,25}artesanat"
+               r"|artesanato em (madeira|mdf)|moldura (de |em )(madeira|mdf)"
                r"|(caixa|pe[cç]a|artigo|kit|lembran[cç]a|brinde|suvenir|souvenir)[^,;.]{0,30}(de |em )(madeira|mdf)",
     # "instalação" sozinho pega playground, piso e obra: só vale com vocabulário de eletrônica/baixa tensão
     # cuidado: "cancela" casa com CANCELAMENTO; "telefonia" sozinho é contrato de operadora, outro mercado
@@ -126,9 +127,15 @@ PORTAIS = {"licitacoes-e": "Licitações-e (BB)", "licitações-e": "Licitaçõe
            "compras.rs.gov": "Compras RS", "procergs": "Compras RS"}
 
 
+# Sistemas de gestão que publicam no PNCP pelo órgão: não dizem nada sobre a sala de disputa
+INTEGRADORES = r"\b(ipm|betha|elotech|equiplano|fiorilli|thema|memory|publicsoft|govbr sistemas|1doc|grp)\b"
+
+
 def portal_de(c):
     txt = f'{c.get("linkSistemaOrigem") or ""} {c.get("usuarioNome") or ""}'.lower()
     nome = (c.get("usuarioNome") or "").strip()  # nome comprido = sistema do próprio órgão (ex.: secretaria estadual)
+    if re.search(INTEGRADORES, txt):  # quem só integra o órgão ao PNCP não é onde a disputa acontece
+        return ""
     return next((n for chave, n in PORTAIS.items() if chave in txt), nome if len(nome) <= 30 else "Portal próprio do órgão")
 
 
@@ -174,6 +181,18 @@ def contratacoes(modalidade, data_final, estrito=False, uf=None):
             return
         pagina += 1
         time.sleep(1)  # ponytail: throttle fixo; paralelizar só se o tempo de rodada incomodar
+
+
+def sem_repetir(linhas):
+    """O mesmo pregão às vezes é publicado por dois órgãos (prefeitura e fundo, ou o portal): o cliente vê uma vez.
+    Fica a linha com link do portal da disputa, que é a mais útil pra quem vai participar."""
+    unicas = {}
+    for l in linhas:
+        objeto = re.sub(r"^\[[^\]]+\]\s*-\s*", "", l["objeto"])  # o portal prefixa o próprio nome no objeto
+        chave = (l["uf"], l["municipio"], l["encerramento"], norm(objeto)[:120])
+        if chave not in unicas or (l["link_portal"] and not unicas[chave]["link_portal"]):
+            unicas[chave] = l
+    return list(unicas.values())
 
 
 def me_epp(itens):
@@ -295,6 +314,7 @@ def main(alvo, estrito=False):
                 "portal": portal_de(c),  # a sala abre ~na hora do "encerramento" das propostas
                 "link_portal": c.get("linkSistemaOrigem") or "",
             })
+    linhas = sem_repetir(linhas)
     linhas.sort(key=lambda l: l["encerramento"])
     saida = PASTA / f"licitacoes_{date.today()}.csv"
 
@@ -359,7 +379,7 @@ def teste():
     assert portal_de({"linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/x", "usuarioNome": "Compras.gov.br"}) == "Compras.gov.br"
     assert portal_de({"usuarioNome": "Licitações-E BB"}) == "Licitações-e (BB)"
     assert portal_de({"usuarioNome": "ECustomize Consultoria em Software S.A"}) == "Portal de Compras Públicas"
-    assert portal_de({"usuarioNome": "IPM Sistemas"}) == "IPM Sistemas" and portal_de({}) == ""
+    assert portal_de({}) == ""
     assert portal_de({"usuarioNome": "Secretaria de Estado da Administração e da Previdência - SEAP-PR"}) == "Portal próprio do órgão"
     it = lambda *ds: [{"descricao": d} for d in ds]
     assert setores_por_itens([]) is None
@@ -404,6 +424,19 @@ def teste():
     assert setores_do("Lousa com moldura de alumínio 120 x 90 cm") == []
     assert setores_do("Aquisição de caixa/armário guarda celular escolar em mdf") == ["madeira"]
     assert setores_do("Lembranças em madeira para os formandos") == ["madeira"]
+    # artesanato: material comprado é nosso; contrato de oficineiro não (caso real da rodada de 26/12)
+    assert setores_do("Aquisição de materiais de expediente e artesanato") == ["madeira"]
+    assert setores_do("Contratação de oficineiros nas áreas de artesanato e artes visuais") == []
+    # sistema de gestão do órgão não vira portal de disputa
+    assert portal_de({"usuarioNome": "IPM Sistemas"}) == "" and portal_de({"usuarioNome": "Betha Sistemas"}) == ""
+    # mesma compra publicada duas vezes: fica a que leva ao portal da disputa
+    def pub(objeto, link_portal=""):
+        return {"uf": "SC", "municipio": "Três Barras", "encerramento": "2027-01-08 08:00",
+                "objeto": objeto, "link_portal": link_portal}
+    r = sem_repetir([pub("CONTRATAÇÃO DE SERVIÇOS DE MUSICOTERAPIA"),
+                     pub("[Portal de Compras Públicas] - CONTRATAÇÃO DE SERVIÇOS DE MUSICOTERAPIA", "https://p")])
+    assert len(r) == 1 and r[0]["link_portal"] == "https://p", r
+    assert len(sem_repetir([pub("COMPRA A"), pub("COMPRA B")])) == 2
     assert setores_por_itens(it("CAIXA EM MDF 3MM, 15X15X5 CM", "TROFEU EM MDF COM ACRILICO")) == ["madeira"]
     assert setores_por_itens(it("PORTA-RETRATO EM MDF", "MOLDURA EM MADEIRA MACICA")) == ["madeira"]
     # peça pequena não pode virar obra, nem obra virar peça: a madeira bruta continua em _outros
