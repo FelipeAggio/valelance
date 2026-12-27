@@ -20,16 +20,17 @@ def main():
         raise RuntimeError("Base vazia ou com formato inesperado")
     if any(not linha[7].startswith("https://pncp.gov.br/app/editais/") for linha in linhas):
         raise RuntimeError("Link PNCP inválido")
-    resumo = RAIZ / "resumos" / "resumo-76919083000189-2026-208.html"
-    if not resumo.exists():
+    resumos = sorted((RAIZ / "resumos").glob("resumo-*.html"))
+    if not any(r.name == "resumo-76919083000189-2026-208.html" for r in resumos):
         raise RuntimeError("Resumo público referenciado pelo site está ausente")
     DESTINO.mkdir(exist_ok=True)
     for nome in ("index.html", "piloto.html", "dados.js"):
         shutil.copyfile(RAIZ / nome, DESTINO / nome)
     pasta = DESTINO / "resumos"
     pasta.mkdir(exist_ok=True)
-    shutil.copyfile(resumo, pasta / resumo.name)
-    print(f"Publicação preparada: {len(linhas)} licitações, {data.group(1)}")
+    for r in resumos:
+        shutil.copyfile(r, pasta / r.name)
+    print(f"Publicação preparada: {len(linhas)} licitações, {len(resumos)} resumo(s), {data.group(1)}")
 
 
 if __name__ == "__main__":

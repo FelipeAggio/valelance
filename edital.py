@@ -147,6 +147,13 @@ def data(s):
     return f"{dia}/{mes}/{ano}{hora}"
 
 
+def trecho(rotulo, texto, tamanho=220):
+    """O pedaço em volta do que casou: começo de parágrafo costuma falar de outra coisa."""
+    m = re.search(ACHADOS[rotulo], texto, re.I)
+    ini = max(0, m.start() - 60) if m else 0
+    return ("…" if ini else "") + texto[ini:ini + tamanho] + ("…" if ini + tamanho < len(texto) else "")
+
+
 def travas(c, lista, achados):
     """O que barra quem está começando. Sai da API e dos trechos já extraídos; vai no topo do resumo."""
     pontos = []
@@ -159,8 +166,7 @@ def travas(c, lista, achados):
     pontos.append(("Reserva ME/EPP", "; ".join(benef) or "nenhuma informada: concorrência ampla"))
     for rotulo in ("Cadastro e habilitação", "Atestado de capacidade", "Amostra", "Garantia"):
         if rotulo in achados:
-            t = achados[rotulo][0]
-            pontos.append((rotulo, t[:220] + ("…" if len(t) > 220 else "")))
+            pontos.append((rotulo, trecho(rotulo, achados[rotulo][0])))
     if not achados:
         pontos.append(("Exigências do edital", "não foi possível extrair o texto: conferir no PDF"))
     return dict(pontos)
@@ -331,6 +337,9 @@ def teste():
                {"Atestado de capacidade": ["exige atestado de capacidade técnica compatível"]})
     assert "faltam 0 dia" in t["Prazo de proposta"] and t["Reserva ME/EPP"].startswith("Participação exclusiva")
     assert "atestado" in t["Atestado de capacidade"]
+    # o trecho começa perto do que casou, não no "7.6." que abre o parágrafo
+    longo = "7.6. " + "x " * 80 + "exige atestado de capacidade técnica compatível com o objeto"
+    assert trecho("Atestado de capacidade", longo).startswith("…") and "atestado de capacidade" in trecho("Atestado de capacidade", longo)
     assert travas({}, [], {})["Reserva ME/EPP"].startswith("nenhuma informada")
     assert "almoxarifado" in c["Local de entrega"][0]
     assert c["Pagamento"][0].startswith("7.17.")

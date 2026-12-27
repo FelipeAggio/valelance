@@ -454,7 +454,8 @@ function buscar(e) {
     .filter(l => l.setor.split(",").includes(setor) && l.enc >= AGORA && l.km != null && l.km <= raio)
     .sort((a, b) => a.enc.localeCompare(b.enc));
   const nMe = ls.filter(l => l.me).length, total = ls.reduce((s, l) => s + l.valor, 0), nome = cidade.split(" - ")[0];
-  const texto = `Quero testar o Vale Lance: ${SETOR_TXT[setor]} perto de ${cidade}, até ${raio} km.`;
+  const texto = `Quero testar o Vale Lance: ${SETOR_TXT[setor]} perto de ${cidade}, até ${raio} km `
+    + `(a busca no site mostrou ${ls.length}).`;
   const cta = `<div class="t-cta"><a class="btn" href="https://wa.me/${ZAP}?text=${encodeURIComponent(texto)}">Quero receber isso todo dia no WhatsApp</a>
     <span class="fonte">Grátis por 4 semanas no piloto.</span></div>`;
   if (!ls.length) {

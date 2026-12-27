@@ -217,7 +217,7 @@ def sem_repetir(linhas):
     unicas = {}
     for l in linhas:
         objeto = re.sub(r"^\[[^\]]+\]\s*-\s*", "", l["objeto"])  # o portal prefixa o próprio nome no objeto
-        chave = (l["uf"], l["municipio"], l["encerramento"], norm(objeto)[:120])
+        chave = (l["uf"], l["municipio"], l.get("modalidade", ""), l["encerramento"], norm(objeto)[:120])
         if chave not in unicas or (l["link_portal"] and not unicas[chave]["link_portal"]):
             unicas[chave] = l
     return list(unicas.values())

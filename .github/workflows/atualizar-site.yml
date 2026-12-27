@@ -28,6 +28,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # o cache evita reconsultar os itens de milhares de compras a cada dia
+      - uses: actions/cache@v4
+        with:
+          path: itens.json
+          key: itens-${{ github.run_id }}
+          restore-keys: itens-
       - name: Conferir filtros
         run: python robo.py --teste
       - name: Coletar PNCP
