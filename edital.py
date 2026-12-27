@@ -12,9 +12,12 @@ Uso:
 Saída: output/resumo-<cnpj>-<ano>-<seq>.html. Os arquivos ficam em output/editais/ (cache).
 É extração automática: o resumo aponta pro edital com a cláusula na mão, não substitui a leitura.
 """
+import hashlib
+import json
 import re
 import sys
 import urllib.request
+from datetime import date
 from html import escape
 from pathlib import Path
 
@@ -32,7 +35,7 @@ ACHADOS = {
     "Pagamento": r"pagamento ser[aá] (efetuado|realizado|feito)|prazo (de|para) (o )?pagamento|liquida[cç][aã]o da despesa",
     "Amostra": r"amostra[s]?\b",
     "Garantia": r"prazo de garantia|garantia (do produto|m[ií]nima|de \d|contra v[ií]cio)",
-    "Atestado de capacidade": r"atestado[s]?( de| \(s\) de)? capacidade t[eé]cnica",
+    "Atestado de capacidade": r"atestado\s*(?:s|\(s\))?\s*(?:de\s+)?capacidade t[eé]cnica",
     "Cadastro e habilitação": r"\bsicaf\b|condi[cç][õo]es de cadastr|regularidade fiscal e trabalhista",
     "Reserva ME/EPP": r"exclusiv[ao][^.]{0,80}(me/epp|microempres|pequeno porte)|cota reservada"
                       r"|lei complementar n?[º°]? ?123",
@@ -89,9 +92,10 @@ def texto(cnpj, ano, seq, arqs):
         return ""
     partes = []
     for a in arqs:
-        if not (a.get("titulo") or "").lower().endswith(".pdf"):
-            continue  # zip, doc e planilha ficam de fora: entram no resumo só como link
         arq = baixar(a["url"], EDITAIS / f"{cnpj}-{ano}-{seq}-{a['sequencialDocumento']}.pdf")
+        with arq.open("rb") as f:
+            if b"%PDF-" not in f.read(1024):
+                continue  # o título do PNCP pode ser só "EDITAL"; quem decide é o conteúdo
         try:
             paginas = PdfReader(str(arq)).pages
             partes.append("\n".join(p.extract_text() or "" for p in paginas[:PAGINAS]))
@@ -143,6 +147,25 @@ def data(s):
     return f"{dia}/{mes}/{ano}{hora}"
 
 
+def travas(c, lista, achados):
+    """O que barra quem está começando. Sai da API e dos trechos já extraídos; vai no topo do resumo."""
+    pontos = []
+    fim = (c.get("dataEncerramentoProposta") or "")[:10]
+    if fim:
+        faltam = (date(*map(int, fim.split("-"))) - date.today()).days
+        pontos.append(("Prazo de proposta", data(c.get("dataEncerramentoProposta"))
+                       + (f" · faltam {faltam} dia(s)" if faltam >= 0 else f" · encerrou há {-faltam} dia(s)")))
+    benef = sorted({(i.get("tipoBeneficioNome") or "").strip() for i in lista} - {"", "Sem benefício"})
+    pontos.append(("Reserva ME/EPP", "; ".join(benef) or "nenhuma informada: concorrência ampla"))
+    for rotulo in ("Cadastro e habilitação", "Atestado de capacidade", "Amostra", "Garantia"):
+        if rotulo in achados:
+            t = achados[rotulo][0]
+            pontos.append((rotulo, t[:220] + ("…" if len(t) > 220 else "")))
+    if not achados:
+        pontos.append(("Exigências do edital", "não foi possível extrair o texto: conferir no PDF"))
+    return dict(pontos)
+
+
 def ficha(c, lista, arqs):
     """Os dados que a API garante: o que o cliente precisa saber antes de abrir o PDF."""
     org = c.get("orgaoEntidade") or {}
@@ -154,13 +177,14 @@ def ficha(c, lista, arqs):
                   f' · processo {c.get("processo", "—")}',
         "Objeto": c.get("objetoCompra") or "—",
         "Propostas até": data(c.get("dataEncerramentoProposta")),
-        "Abertura": data(c.get("dataAberturaProposta")),
-        "Disputa": f'{c.get("modoDisputaNome") or "—"} · {robo.portal_de(c)}',
+        "Recebimento desde": data(c.get("dataAberturaProposta")),
+        "Modo de disputa": c.get("modoDisputaNome") or "—",
+        "Portal na API": c.get("linkSistemaOrigem") or "não informado; confira o edital",
         "Situação": f'{c.get("situacaoCompraNome") or "—"}'
                     + (" · já tem resultado publicado" if c.get("existeResultado") else ""),
         "Valor estimado": "sigiloso" if (c.get("orcamentoSigilosoCodigo") or 0) > 1
                           else dinheiro(c.get("valorTotalEstimado")),
-        "Itens": f"{len(lista)} · reserva ME/EPP: {robo.me_epp(lista)}",
+        "Itens": str(len(lista)),
         "Arquivos": f"{len(arqs)} publicados no PNCP",
     }
 
@@ -189,17 +213,48 @@ table { border-collapse:collapse; width:100%; font-size:15px } td,th { border-bo
 .item b { color:var(--azul) } .selo { color:var(--laranja); font-weight:600 }
 .cl { background:#fff; border-left:3px solid var(--azul); padding:10px 12px; margin:8px 0; font-size:15px }
 .aviso { background:#FFF3E8; border-left:3px solid var(--laranja); padding:12px; margin:24px 0; font-size:14px }
+.guia li { margin:14px 0 } .guia li p { margin:4px 0 } .guia input { width:18px; height:18px; vertical-align:middle }
+.guia ul { padding-left:0; list-style:none } .guia ol { padding-left:24px } .btn { display:inline-block;
+  background:var(--azul); color:#fff; padding:12px 16px; border-radius:6px; text-decoration:none; margin:4px 8px 4px 0 }
+summary { cursor:pointer; font-weight:600; padding:12px 0 } a { overflow-wrap:anywhere }
+@media print { .acoes, input { display:none } .wrap { max-width:none; padding:0 } .item, .guia li { break-inside:avoid } }
 """
 
 
-def pagina(c, dados, lista, achados, arqs, link):
+def guia_participacao(guia, arqs):
+    """Orientação conferida para esta compra, com fonte por instrução; sem lista genérica de exigências."""
+    if not guia:
+        return '<div class="aviso">Guia de participação ainda não conferido para esta compra. Os trechos abaixo são extração automática.</div>'
+    documento = next(a for a in arqs if a["sequencialDocumento"] == guia["documento"])
+    blocos = []
+    for secao in guia["secoes"]:
+        tag = "ol" if secao.get("passos") else "ul"
+        linhas = []
+        for ponto in secao["pontos"]:
+            fonte = documento["url"] + f'#page={int(ponto["pagina"])}'
+            titulo = escape(ponto["titulo"])
+            cab = f'<label><input type="checkbox"> <strong>{titulo}</strong></label>' if secao.get("checklist") else f'<strong>{titulo}</strong>'
+            linhas.append(f'<li>{cab}<p>{escape(ponto["texto"])}</p>'
+                          f'<a class="fonte" href="{escape(fonte)}" target="_blank" rel="noopener">'
+                          f'Edital, p. {int(ponto["pagina"])} · {escape(ponto["clausula"])}</a></li>')
+        blocos.append(f'<section><h2>{escape(secao["titulo"])}</h2><{tag}>{"".join(linhas)}</{tag}></section>')
+    portal = guia["portal"]
+    return (f'<div class="guia"><p class="fonte">Orientação conferida em {escape(guia["conferido_em"])} nas cláusulas citadas. '
+            'Confira retificações e a situação atual no portal antes de participar. Marcar a lista ajuda a organizar; não confirma habilitação.</p>'
+            f'<div class="acoes"><a class="btn" href="{escape(portal)}" target="_blank" rel="noopener">Abrir portal da disputa</a>'
+            '<button type="button" onclick="window.print()">Imprimir ou salvar em PDF</button></div>'
+            + "".join(blocos) + '</div>')
+
+
+def pagina(c, dados, lista, achados, arqs, link, guia=None, barreiras=None):
     def tabela(d):
         return "".join(f"<tr><th>{escape(k)}</th><td>{escape(str(v))}</td></tr>" for k, v in d.items())
 
     itens_html = "".join(
         f'<div class="item"><b>Item {i["n"]}</b> · {escape(i["qtd"])} · unitário {escape(i["unitario"])}'
-        f'<span class="selo">{escape(i["selo"])}</span><br>{escape(i["descricao"])}'
-        + (f'<br><span class="fonte">{escape(i["complemento"])}</span>' if i["complemento"] else "")
+        f'<span class="selo">{escape(i["selo"])}</span><p>{escape(i["descricao"][:150])}{"…" if len(i["descricao"]) > 150 else ""}</p>'
+        + '<details><summary>Conferir especificação completa</summary>' + escape(i["descricao"])
+        + (f'<p>{escape(i["complemento"])}</p>' if i["complemento"] else "") + '</details>'
         + "</div>" for i in lista)
     cl_html = "".join(f"<h3>{escape(r)}</h3>" + "".join(f'<div class="cl">{escape(t)}</div>' for t in ts)
                       for r, ts in achados.items()) or '<p class="fonte">Sem texto extraído dos anexos.</p>'
@@ -208,14 +263,19 @@ def pagina(c, dados, lista, achados, arqs, link):
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resumo · {escape(c.get("objetoCompra") or "edital")[:60]}</title><style>{ESTILO}</style></head><body><div class="wrap">
-<h1>{escape(c.get("objetoCompra") or "Edital")}</h1>
-<p class="fonte">Resumo automático · <a href="{escape(link)}">ver no PNCP</a></p>
-<h2>A ficha</h2><table>{tabela(dados)}</table>
-<h2>Os itens</h2>{itens_html}
-<h2>O que o edital diz</h2>{cl_html}
+<p><a href="../index.html#teste">Vale Lance · voltar à busca</a></p>
+<h1>O que precisa e como participar</h1>
+<p>{escape(c.get("objetoCompra") or "Edital")}</p>
+<p class="fonte"><a href="{escape(link)}" target="_blank" rel="noopener">Conferir compra e arquivos no PNCP</a></p>
+{guia_participacao(guia, arqs)}
+<h2>O que pode te barrar</h2><table>{tabela(barreiras or {})}</table>
+<p class="fonte">Confira cada item no edital: a extração é automática e pode omitir exigência de anexo digitalizado.</p>
+<h2>Ficha da oportunidade · dados do PNCP</h2><table>{tabela(dados)}</table>
+<h2>Itens e quantidades</h2>{itens_html}
+<details><summary>Trechos encontrados automaticamente no edital</summary>{cl_html}</details>
 <h2>Arquivos</h2><ul>{arq_html}</ul>
-<div class="aviso">Resumo gerado por leitura automática do edital publicado no PNCP. Confira a cláusula no documento
-antes de decidir: trecho fora de contexto, anexo digitalizado como imagem e versão retificada não aparecem aqui.</div>
+<div class="aviso">Este resumo orienta a leitura e a preparação. Não envia proposta nem faz cadastro.
+Exigências e horários devem ser confirmados no edital e no portal da disputa. A extração automática pode omitir texto ou anexos digitalizados.</div>
 </div></body></html>"""
 
 
@@ -227,12 +287,26 @@ def main(alvo, pdf=True):
     lista, arqs = itens(cnpj, ano, seq), arquivos(cnpj, ano, seq)
     achados = clausulas(texto(cnpj, ano, seq, arqs)) if pdf else {}
     dados = ficha(c, lista, arqs)
+    guia = None
+    caminho = robo.PASTA / "resumos" / f"{cnpj}-{ano}-{seq}.json"
+    if pdf and caminho.exists():
+        guia = json.loads(caminho.read_text(encoding="utf-8"))
+        documento = next((a for a in arqs if a["sequencialDocumento"] == guia["documento"]), None)
+        fonte = EDITAIS / f"{cnpj}-{ano}-{seq}-{guia['documento']}.pdf"
+        if not documento or not fonte.exists() or hashlib.sha256(fonte.read_bytes()).hexdigest() != guia["sha256"]:
+            raise ValueError("O documento mudou ou não está ativo: conferir o guia antes de gerar o resumo.")
+        dados["Portal da disputa (edital)"] = guia["portal"]
     destino = robo.PASTA / "output" / f"resumo-{cnpj}-{ano}-{seq}.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(pagina(c, dados, [linha_item(i) for i in lista], achados, arqs, link), encoding="utf-8")
+    barreiras = travas(c, lista, achados)
+    destino.write_text(pagina(c, dados, [linha_item(i) for i in lista], achados, arqs, link, guia, barreiras),
+                       encoding="utf-8")
     for k, v in dados.items():
         print(f"{k:>16}: {v}")
     print(f"{'Cláusulas':>16}: {', '.join(achados) or 'nenhuma (sem texto extraído)'}")
+    print("\n== O que pode te barrar ==")
+    for k, v in barreiras.items():
+        print(f"  {k}: {v[:120]}")
     print(f"\n{destino}", file=sys.stderr)
     return destino
 
@@ -251,9 +325,24 @@ def teste():
            "7.17. O pagamento será efetuado no prazo de 30 dias, contados da liquidação da despesa.\n")
     c = clausulas(txt)
     assert "15 (quinze) dias corridos" in c["Prazo de entrega"][0]
+    # travas: prazo, reserva e exigências que barram quem está começando
+    t = travas({"dataEncerramentoProposta": f"{date.today():%Y-%m-%d}T09:00:00"},
+               [{"tipoBeneficioNome": "Participação exclusiva para ME/EPP"}, {"tipoBeneficioNome": "Sem benefício"}],
+               {"Atestado de capacidade": ["exige atestado de capacidade técnica compatível"]})
+    assert "faltam 0 dia" in t["Prazo de proposta"] and t["Reserva ME/EPP"].startswith("Participação exclusiva")
+    assert "atestado" in t["Atestado de capacidade"]
+    assert travas({}, [], {})["Reserva ME/EPP"].startswith("nenhuma informada")
     assert "almoxarifado" in c["Local de entrega"][0]
     assert c["Pagamento"][0].startswith("7.17.")
     assert "Amostra" not in c and "Garantia" not in c
+    assert "Atestado de capacidade" in clausulas("9.6. Atestado(s) de capacidade técnica emitido por pessoa jurídica de direito público ou privado.")
+    assert "ainda não conferido" in guia_participacao(None, [])
+    guia = {"conferido_em": "15/12/2026", "documento": 1, "portal": "https://bllcompras.com",
+            "secoes": [{"titulo": "Documentos", "checklist": True, "pontos": [
+                {"titulo": "Empresa <teste>", "texto": "Regra & condição", "pagina": 3, "clausula": "4.1"}]}]}
+    html = guia_participacao(guia, [{"sequencialDocumento": 1, "url": "https://pncp.gov.br/documento"}])
+    assert "#page=3" in html and "checkbox" in html
+    assert "Empresa &lt;teste&gt;" in html and "Regra &amp; condição" in html
     # trecho curto é título de seção, não cláusula
     assert clausulas("3. DA AMOSTRA\n") == {}
     assert len(paragrafos("1.1 um\n1.2 dois\n2. três\n")) == 3

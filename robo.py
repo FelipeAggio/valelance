@@ -90,6 +90,10 @@ SETORES = {
            r"|botas? (de )?seguran|cal[cç]ados? de seguran|colete refletiv|cinto parquedista|cinto paraquedista",
 }
 OUTROS = "_outros"
+# trecho de PDF traz caractere que o console do Windows (cp1252) não imprime: trocar em vez de estourar
+for _saida in (sys.stdout, sys.stderr):
+    getattr(_saida, "reconfigure", lambda **k: None)(errors="replace")
+
 PASTA = Path(__file__).parent
 VISTOS = PASTA / "vistos.txt"
 ITENS = PASTA / "itens.json"  # cache: link -> {"me": "exclusiva"|"parcial"|"nao", "setores": [...] ou None}

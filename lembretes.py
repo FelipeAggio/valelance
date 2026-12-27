@@ -23,11 +23,12 @@ import json
 import re
 import sys
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 import prospeccao
 import robo
+import viabilidade
 
 CLIENTES = robo.PASTA / "clientes.csv"
 ENVIADOS = robo.PASTA / "enviados.csv"  # cliente;link — a base da nuvem não traz a marca "novo"
@@ -90,10 +91,18 @@ def disputas(cliente, licitacoes, coords, agora, horas):
     return sorted((l for l in perto if ini <= l["encerramento"] <= fim), key=lambda l: l["encerramento"])
 
 
+def curto(encerramento, hoje=None):
+    """Cadastro em portal costuma levar dias úteis: menos de 3 é aviso, não detalhe."""
+    hoje = hoje or datetime.now().date()
+    fim = datetime.strptime(encerramento, "%Y-%m-%d %H:%M").date()
+    return 0 <= viabilidade.dias_uteis_entre(hoje, fim) <= 3
+
+
 def item(i, l):
     """Uma licitação formatada pra lista da mensagem."""
     obj = l["objeto"] if len(l["objeto"]) <= 90 else l["objeto"][:87].rsplit(" ", 1)[0] + "…"
     selo = " · só ME/EPP" if l.get("me_epp") in ("exclusiva", "parcial") else ""
+    selo += " · PRAZO CURTO: só participa quem já tem cadastro no portal" if curto(l["encerramento"]) else ""
     return (f"\n{i}) {quando(l['encerramento'])} · {l.get('portal') or 'portal no edital'}{selo}\n"
             f"{obj} ({l['municipio']}/{l['uf']}, {round(l['km'])} km)\n"
             f"Edital: {l.get('link_portal') or l['link']}")
@@ -172,6 +181,8 @@ def teste():
     r = disputas(cliente, licitacoes, coords, agora, 30)
     assert [l["municipio"] for l in r] == ["Pinhais"], r
     assert "13/10 às 9h · BLL · só ME/EPP" in msg_disputa(cliente, r) and "Edital: S" in msg_disputa(cliente, r)
+    # prazo curto: 20/11/2026 é feriado e 21-22 fim de semana, então 23/11 está a 3 dias úteis de 18/11
+    assert curto("2026-11-23 09:00", hoje=date(2026, 11, 18)) and not curto("2026-11-23 09:00", hoje=date(2026, 11, 10))
 
     # alerta: só o que está aberto, perto e no setor (o longe e o outro setor ficam de fora)
     a = novas(cliente, licitacoes, coords, agora)

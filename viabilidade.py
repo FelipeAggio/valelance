@@ -8,18 +8,24 @@ Vale a pena: a partir do custo da peça, do frete e dos impostos, calcula o pre�
 Uso:
     python viabilidade.py <link>                                   # só a parte de habilitação
     python viabilidade.py <link> --item 2 --custo 18,50 --frete 240 --imposto 6 --margem 25
+    python viabilidade.py <link> --item 2 --cliente "Lopes Limpeza" --custo 18,50   # resto vem do cadastro
     python viabilidade.py <link> --item 2 --custo 18,50 --horas 14 --valor-hora 35
     python viabilidade.py --teste
+
+--cliente lê imposto, margem, frete e valor-hora de clientes.csv (colunas opcionais): o que muda
+por edital é só o custo da peça. Valor passado na linha de comando vence o cadastro.
 
 Imposto e margem em % (padrão: 6% do Simples e margem 20%). O custo é por peça; o frete,
 do lote inteiro. --horas e --valor-hora dizem se o trabalho se paga melhor que a hora do estúdio.
 Nada aqui é parecer de habilitação: é leitura automática pra saber o que conferir no edital.
 """
+import csv
 import re
 import sys
 from datetime import date, datetime, timedelta
 
 import edital
+import robo
 import robo
 
 IMPOSTO, MARGEM = 6.0, 20.0  # Simples Nacional na faixa inicial de comércio e margem de partida
@@ -185,6 +191,17 @@ def main(alvo, n_item=None, custo=None, frete=0.0, imposto=IMPOSTO, margem=MARGE
     return p
 
 
+def perfil(nome):
+    """Dados estáveis do cliente: imposto, margem, frete médio e valor-hora. O custo da peça muda a cada edital."""
+    arq = robo.PASTA / "clientes.csv"
+    if not arq.exists():
+        sys.exit(f"Crie {arq.name} com: nome;whatsapp;setor;cidade;raio (e, opcional, imposto;margem;frete;valor_hora)")
+    for l in csv.DictReader(open(arq, encoding="utf-8-sig"), delimiter=";"):
+        if robo.norm(l.get("nome") or "") == robo.norm(nome):
+            return {k: numero_br(l[k]) for k in ("imposto", "margem", "frete", "valor_hora") if (l.get(k) or "").strip()}
+    sys.exit(f"Cliente {nome!r} não está em clientes.csv")
+
+
 def opcao(args, nome, conv=numero_br, padrao=None):
     if nome not in args:
         return padrao
@@ -222,6 +239,11 @@ def teste():
     else:
         raise AssertionError("imposto + margem >= 100% tem de estourar")
     assert numero_br("18,50") == 18.5 and numero_br("1.250,00") == 1250.0 and numero_br("7") == 7
+    # o cadastro do cliente só preenche o que a linha de comando não mandou
+    pf = {"imposto": 4.0, "margem": 30.0}
+    assert opcao(["--margem", "15"], "--margem", padrao=pf.get("margem", MARGEM)) == 15.0
+    assert opcao([], "--margem", padrao=pf.get("margem", MARGEM)) == 30.0
+    assert opcao([], "--imposto", padrao={}.get("imposto", IMPOSTO)) == IMPOSTO
     c = {"dataEncerramentoProposta": "2026-11-23T09:00:00"}
     h = dict(habilitacao(c, {"tipoBeneficioNome": "Participação exclusiva para ME/EPP"},
                          "cadastramento no Sicaf até o 3º dia útil anterior", hoje=date(2026, 11, 19)))
@@ -236,7 +258,9 @@ if __name__ == "__main__":
     elif not args or args[0].startswith("-"):
         sys.exit(__doc__.split("Uso:")[1].strip())
     else:
+        pf = perfil(opcao(args, "--cliente", str)) if "--cliente" in args else {}
         main(args[0], n_item=opcao(args, "--item", int), custo=opcao(args, "--custo"),
-             frete=opcao(args, "--frete", padrao=0.0), imposto=opcao(args, "--imposto", padrao=IMPOSTO),
-             margem=opcao(args, "--margem", padrao=MARGEM), horas=opcao(args, "--horas"),
-             valor_hora=opcao(args, "--valor-hora"))
+             frete=opcao(args, "--frete", padrao=pf.get("frete", 0.0)),
+             imposto=opcao(args, "--imposto", padrao=pf.get("imposto", IMPOSTO)),
+             margem=opcao(args, "--margem", padrao=pf.get("margem", MARGEM)),
+             horas=opcao(args, "--horas"), valor_hora=opcao(args, "--valor-hora", padrao=pf.get("valor_hora")))
