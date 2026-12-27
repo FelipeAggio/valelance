@@ -26,7 +26,7 @@ from math import asin, cos, radians, sin, sqrt
 import robo
 
 CONTRATOS = "https://pncp.gov.br/api/consulta/v1/contratos"
-QUANTOS = {"saude": 10, "limpeza": 10, "madeira": 10}  # setores do teste; os demais entram aqui se quiser
+QUANTOS = {"saude": 10, "limpeza": 10, "madeira": 10, "audio": 10}  # setores do teste; os demais entram aqui se quiser
 RAIO = 150  # km
 PORTES = ("MICRO EMPRESA", "EMPRESA DE PEQUENO PORTE")
 MENSAGEM = (
@@ -36,7 +36,9 @@ MENSAGEM = (
 )
 SETOR_TXT = {"saude": "produtos de saúde", "limpeza": "produtos de limpeza", "alimentacao": "alimentos",
              "eletronica": "instalação de equipamentos eletrônicos", "consultoria": "consultoria e assessoria",
-             "madeira": "peças de madeira e MDF"}
+             "madeira": "peças de madeira e MDF", "audio": "áudio, vídeo e automação",
+             "uniformes": "uniformes e confecção", "grafica": "serviços gráficos e comunicação visual",
+             "papelaria": "papelaria e material escolar", "epi": "EPI e segurança do trabalho"}
 
 
 def setores_do_contrato(objeto):
@@ -194,6 +196,9 @@ def teste():
     assert setores_do_contrato("SULFADIAZINA DE PRATA 10 MG/G CREME") == ["saude"]
     assert setores_do_contrato("Aquisição de material de limpeza e higiene") == ["limpeza"]
     assert setores_do_contrato("Locação de veículos") == []
+    assert setores_do_contrato("Sistema home theater com áudio multiroom") == ["audio"]
+    assert setores_do_contrato("Automação residencial de iluminação e cortinas") == ["audio"]
+    assert setores_do_contrato("Automação industrial com CLP") == []
     assert brl(1_234_567) == "R$ 1,2 milhões" and brl(45_300) == "R$ 45.300"
     assert nome_bonito("CSK IMPORTADORA E DISTRIBUIDORA DE MATERIAIS LTDA") == "CSK Importadora e Distribuidora de Materiais"
     assert nome_bonito("BIO LOGICA DISTRIBUIDORA") == "Bio Logica Distribuidora" and nome_bonito("JLM") == "JLM"

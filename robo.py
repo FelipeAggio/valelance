@@ -73,6 +73,21 @@ SETORES = {
                    r"|previdenci[aá]ria|tribut[aá]ria|de imprensa|de comunica|em gest)|servi[cç]os? de auditoria"
                    r"|auditoria (cont[aá]bil|externa|independente|interna|operacional|de sistemas)"
                    r"|plano diretor|elabora[cç][aã]o de projeto (b[aá]sico|executivo|de engenharia|arquitet)",
+    # confecção: "camisa"/"calça" soltos casam com peça de reposição e com nome de rua; exigir o vestuário
+    "uniformes": r"uniformes?\b|fardamento|camisetas?\b|jalecos?\b|avental|aventais|bon[eé]s?\b|agasalhos?\b"
+                 r"|vestu[aá]rio|confec[cç][aã]o de (uniforme|camiseta|vestu|roupa)|enxoval|roupas? de cama",
+    # gráfica: "impressão" sozinho casa com impressora e com outsourcing de impressão (outro mercado)
+    "grafica": r"servi[cç]os? gr[aá]fic|gr[aá]fica r[aá]pida|impress[aã]o de (material|cartilha|livro|banner|adesiv|folder|cartaz)"
+               r"|banners?\b|comunica[cç][aã]o visual|placas? de sinaliza|faixas? em lona|lona impressa|folders?\b"
+               r"|panfletos?|cartazes|cart[aã]o de visita|carimbos?\b|crach[aá]|plotagem|envelopamento"
+               r"|adesivos? (vin[ií]lic|personalizad|para vidro)",
+    # papelaria e material escolar: volume alto e muita cota ME/EPP
+    "papelaria": r"materi(al|ais) (de )?(expediente|escolar|de escrit[oó]rio)|papelaria|papel a ?4|papel sulfite"
+                 r"|cadernos?\b|l[aá]pis\b|canetas? esferogr|kits? escolar|mochilas? escolar|cola branca",
+    # EPI: calçado e luva só contam com o contexto de proteção
+    "epi": r"\bepis?\b|equipamentos? de prote[cç][aã]o individual|luvas? (de )?(prote|seguran|nitr[ií]l|l[aá]tex|vaqueta)"
+           r"|capacetes?\b|protetor auricul|[oó]culos de prote|m[aá]scaras? (pff|n ?95|descart[aá]ve)"
+           r"|botas? (de )?seguran|cal[cç]ados? de seguran|colete refletiv|cinto parquedista|cinto paraquedista",
 }
 OUTROS = "_outros"
 PASTA = Path(__file__).parent
@@ -111,11 +126,20 @@ SETORES_ITENS = {
              r"|sonoriza|r[aá]dio (comunicador|ht\b|digital)|cabo (de )?[aá]udio|pedestal de microfone|" + AUDIO_AMBIENTES,
     "consultoria": r"consultoria|assessoria|assessoramento|auditoria|hora t[eé]cnica|servi[cç]o t[eé]cnico especializado"
                    r"|elabora[cç][aã]o de (projeto|plano|estudo)",
+    "uniformes": r"uniforme|camiseta|camisa (polo|social|manga)|jaleco|avental|bon[eé]|fardamento|agasalho"
+                 r"|cal[cç]a (profissional|jeans|brim)|lençol|fronha|cobertor|toalha de banho",
+    "grafica": r"banner|lona impressa|adesivo vin[ií]lic|placa de sinaliza|impress[aã]o (de|do|em)|folder|panfleto"
+               r"|cartaz|crach[aá]|carimbo|cart[aã]o de visita|bloco (de )?(receitu|anota)|talon[aá]rio",
+    "papelaria": r"papel a ?4|papel sulfite|caderno|l[aá]pis (preto|de cor|grafite)|caneta esferogr|borracha escolar"
+                 r"|apontador|cola branca|tesoura escolar|mochila|estojo escolar|pasta (cat[aá]logo|polionda|aba el[aá]stico)",
+    "epi": r"\bepi\b|luva (nitr[ií]lica|de vaqueta|de prote|de seguran|de l[aá]tex)|capacete de seguran|protetor auricular"
+           r"|[oó]culos de prote|m[aá]scara (pff|n ?95)|bota (de seguran|de borracha com biqueira)|cal[cç]ado de seguran"
+           r"|colete refletivo|cinto (de seguran[cç]a )?(tipo )?paraquedista",
     # não é setor nosso: serve só pra reconhecer que a licitação é de outra coisa (obra, veículo, combustível)
     OUTROS: r"cimento|areia|brita|asfalto|concreto|tijolo|bloco estrutural|vergalh[aã]o|paver|meio-?fio|telha"
             r"|madeira (serrada|bruta|roli[cç]a|de lei|para forma|de constru)|t[aá]bua|caibro|sarrafo|vigota"
             r"|tinta|argamassa|pavimenta|terraplan|\bpneus?\b|[oó]leo lubrificante|gasolina|diesel|etanol|autope[cç]a"
-            r"|motor de partida|ve[ií]culo|caminh[aã]o|retroescavadeira|uniforme|camiseta|cal[cç]ado|fardamento",
+            r"|motor de partida|ve[ií]culo|caminh[aã]o|retroescavadeira",
 }
 
 
@@ -414,7 +438,17 @@ def teste():
     assert setores_por_itens(it("SERVICO DE CONSULTORIA CONTABIL, HORA TECNICA")) == ["consultoria"]
     assert setores_do("Aquisição de caixas em MDF") == ["madeira"]
     assert setores_do("Troféus e medalhas para os jogos escolares da rede municipal") == ["madeira"]
-    assert setores_do("Aquisição de material de expediente") == []
+    assert setores_do("Aquisição de material de expediente") == ["papelaria"]
+    # setores novos (26/12): confecção, gráfica, papelaria e EPI
+    assert setores_do("Aquisição de uniformes escolares para a rede municipal") == ["uniformes"]
+    assert setores_do("Contratação de serviços gráficos para impressão de cartilhas") == ["grafica"]
+    assert setores_do("Aquisição de papel A4 e material escolar") == ["papelaria"]
+    assert setores_do("Aquisição de equipamentos de proteção individual - EPI") == ["epi"]
+    # os termos fracos continuam fora: impressora não é gráfica, peça de reposição não é uniforme
+    assert setores_do("Aquisição de impressoras multifuncionais e scanners") == []
+    assert setores_do("Aquisição de camisas de eixo para bomba hidráulica") == []
+    assert setores_por_itens(it("LUVA NITRILICA SEM PO, CAIXA COM 100", "OCULOS DE PROTECAO INCOLOR")) == ["epi"]
+    assert setores_por_itens(it("CAMISETA MALHA PV GOLA CARECA", "BONE BRIM COM ABA")) == ["uniformes"]
     # casos reais da rodada de 15/12 que "madeira" solto no título trazia junto
     assert setores_do("Aquisição de caminhonete zero quilômetro com carroceria de madeira") == []
     assert setores_do("Aquisição de playground ecológico em madeira plástica") == []
@@ -425,7 +459,7 @@ def teste():
     assert setores_do("Aquisição de caixa/armário guarda celular escolar em mdf") == ["madeira"]
     assert setores_do("Lembranças em madeira para os formandos") == ["madeira"]
     # artesanato: material comprado é nosso; contrato de oficineiro não (caso real da rodada de 26/12)
-    assert setores_do("Aquisição de materiais de expediente e artesanato") == ["madeira"]
+    assert setores_do("Aquisição de materiais de expediente e artesanato") == ["madeira", "papelaria"]
     assert setores_do("Contratação de oficineiros nas áreas de artesanato e artes visuais") == []
     # sistema de gestão do órgão não vira portal de disputa
     assert portal_de({"usuarioNome": "IPM Sistemas"}) == "" and portal_de({"usuarioNome": "Betha Sistemas"}) == ""

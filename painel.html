@@ -115,7 +115,9 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const valor = l => parseFloat(String(l.valor_estimado).replace(",", ".")) || 0;
 const brl = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL", notation: v >= 1e6 ? "compact" : "standard", maximumFractionDigits: v >= 1e6 ? 1 : 0});
 const NOMES = {saude: "Saúde", limpeza: "Limpeza", alimentacao: "Alimentação",
-               eletronica: "Eletrônica", consultoria: "Consultoria"};
+               eletronica: "Eletrônica", consultoria: "Consultoria", audio: "Áudio, vídeo e automação",
+               madeira: "Madeira e MDF", uniformes: "Uniformes", grafica: "Gráfica", papelaria: "Papelaria",
+               epi: "EPI"};
 const nome = s => NOMES[s] || s;
 const dataBR = s => s.replace(/(\d{4})-(\d\d)-(\d\d)/, "$3/$2/$1");
 // some o que já encerrou (o arquivo pode ser aberto dias depois da rodada)
