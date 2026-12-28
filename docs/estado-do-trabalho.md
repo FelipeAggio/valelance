@@ -199,3 +199,14 @@ Monitoramento de falha já existia e não precisou de código: nas notificaçõe
 Precisão observada: duas das nove linhas de madeira são contratos de musicoterapia classificados pelos itens, não pelo título — o limiar de 30% dos itens aceitou vocabulário de madeira nesses editais. É falso positivo de triagem, não erro de coleta; a lista continua sendo candidata a conferência, não recomendação de participação.
 
 Pendente: observar uma execução agendada (09:17 UTC) antes de apontar clientes para o Pages; o link do Sites (`vale-lance-teste.purple-crow-7930.chatgpt.site`) permanece como rollback e ainda serve a base de 15/12. Alterações locais não commitadas em `edital.py`, `painel.html`, `prospeccao.py` e `dados.js` foram preservadas e não afetam o que o workflow publica (`publicar.py` copia só `index.html`, `piloto.html`, `dados.js` e o resumo).
+
+
+## Execução agendada confirmada — 27/12/2026
+
+A primeira execução pelo cron rodou sozinha e publicou: `GERADO_EM` 27/12/2026, 4.278 licitações, 27 UFs, 13 colunas em todas. Nada foi disparado à mão. Com isso a continuidade diária deixa de ser promessa de configuração.
+
+Efeito medido dos ajustes na base publicada: setores novos entraram com volume real — uniformes 287, papelaria 253, gráfica 114, EPI 84 (738 ocorrências); madeira caiu de 58 para 51 com o ajuste do artesanato; e nenhuma linha traz mais sistema de gestão (IPM, Betha, Elotech e afins) como portal de disputa, contra 260 na véspera. A deduplicação por UF, município, modalidade, prazo e objeto está ativa.
+
+Não foi possível medir a duração da rodada nem confirmar o efeito do cache de itens: a API pública do GitHub está com limite de taxa nesta máquina e o Chrome estava fechado. Fica para a próxima verificação.
+
+A checagem agendada que eu havia criado no Paseo foi removida: o hook de início de sessão obriga a primeira resposta a perguntar a conta (TEAM ou pessoal), então o agente agendado parou nessa pergunta e não conferiu nada. Monitoramento efetivo continua sendo o e-mail de falha do GitHub Actions mais o bloqueio de base velha no próprio site.

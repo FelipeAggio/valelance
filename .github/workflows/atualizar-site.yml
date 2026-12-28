@@ -2,6 +2,9 @@ name: Atualizar Vale Lance
 
 on:
   schedule:
+    # o agendamento do GitHub é best-effort e atrasou 7 h em 27/12: roda de madrugada pra sobrar folga
+    - cron: '17 3 * * *'
+    # segunda tentativa: se a primeira for pulada ou falhar, a base do dia ainda sai antes da manhã acabar
     - cron: '17 9 * * *'
   workflow_dispatch:
 
